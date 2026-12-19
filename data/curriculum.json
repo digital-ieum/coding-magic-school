@@ -14,6 +14,19 @@
           "date": null,
           "blocks": [
             "j1-start",
+            {
+              "note": {
+                "t": "검증용 · 발판 색 비교",
+                "d": "발판 하나를 만들고 색을 바꿔요.\n색과 밟힘은 서로 다른 속성이에요.",
+                "demo": "수정 확인: 빨강과 파랑을 비교한 뒤 같은 발판을 두 번 밟아 봐요.",
+                "code": "script.Parent.BrickColor = BrickColor.new(\"Bright blue\")",
+                "review": "색을 바꾸면 발판을 통과하게 될까요?",
+                "answer": "아니요. 색과 CanCollide는 서로 다른 속성이에요.",
+                "min": "발판 하나를 원하는 색으로 바꿔요.",
+                "basic": "두 가지 색을 비교하고 혼자 다시 실행해요.",
+                "chal": "같은 길에서 찾기 쉬운 색을 골라 이유를 말해요."
+              }
+            },
             "j1-camera",
             "j1-tools",
             "j1-stairs"
