@@ -53,7 +53,8 @@
       if(st && b.coreSteps && v.step>b.coreSteps) body+='<p class="class-kicker">기본 성공 후 골라 하는 활동</p>';
     } else if(v.mode==='demo') {
       body='<div class="class-kicker">결과를 예상하고 실행해 봐요</div><h2>'+esc(b.title)+'</h2>';
-      if(b.comparison==='health') body+=DMHealthCompare.render(v.compare,true);
+      if(b.comparison==='keypad') body+=DMKeypad.render(v.keypad,b.id==='e7-quiz'?'8392':'0000');
+      else if(b.comparison==='health') body+=DMHealthCompare.render(v.compare,true);
       else if(b.codes?.length) {
         const code=b.codes[Math.min(v.code,b.codes.length-1)];
         body+='<p>'+esc(code.name)+' · 넣는 곳: '+esc(code.where)+'</p><div class="class-sim"></div><p class="class-caption">이 화면은 이해를 돕는 시뮬레이션이에요. 만든 작품은 Roblox Studio에서 Play로 확인해요.</p>';
@@ -142,14 +143,15 @@
     else if(a==='answer')view.reveal=!view.reveal;
     else if(a==='level')view.level=v;
     else if(a==='compare')view.compare=DMHealthCompare.next(view.compare,v);
+    else if(a==='keypad')view.keypad=DMKeypad.next(view.keypad,v,items[selected].block.id==='e7-quiz'?'8392':'0000');
     else return;
     const scrollRoot=projected?document.querySelector('#class-projector'):document.scrollingElement;
     const scrollTop=scrollRoot?.scrollTop;
-    if(projected)project(a!=='compare');else draw();
-    if(a==='compare'){
+    if(projected)project(!['compare','keypad'].includes(a));else draw();
+    if(['compare','keypad'].includes(a)){
       if(scrollRoot)scrollRoot.scrollTop=scrollTop;
       const root=projected?document.querySelector('#class-projector'):host;
-      const next=root?.querySelector('[data-class="compare"][data-value="'+v+'"]');
+      const next=root?.querySelector('[data-class="'+a+'"][data-value="'+v+'"]');
       if(next&&!next.disabled)next.focus({preventScroll:true});
     }
     send();

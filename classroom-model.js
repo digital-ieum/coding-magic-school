@@ -22,6 +22,7 @@
       question: Math.max(0, Number(view.question) || 0), reveal: !!view.reveal,
       level: ['min','basic','chal'].includes(view.level) ? view.level : 'min',
       codes: copy(view.codes || {}),
+      keypad: {code:['0000','2580','8392'].includes(view.keypad?.code)?view.keypad.code:null,input:/^[0-9]{0,8}$/.test(view.keypad?.input||'')?(view.keypad?.input||''):'',open:view.keypad?.open===true,result:['ready','correct','wrong','clear','closed','full'].includes(view.keypad?.result)?view.keypad.result:'ready'},
       compare: Object.fromEntries(['damage','left','right','leftBefore','rightBefore'].map(k=>[k,Number.isFinite(view.compare?.[k])?view.compare[k]:null]))
     }};
   }
