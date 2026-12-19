@@ -38,6 +38,7 @@
     if (/^local\s+humanoid\s*=/.test(t)) return { kind: "find", i, t };
     if (/^if\s+humanoid\s+then$/.test(t)) return { kind: "if", i, t };
     if (/Touched:Connect\(/.test(t)) return { kind: "connect", i, t };
+    if (/^CFrame\.Angles\(math\.rad\(speed\),\s*0,\s*0\)$/.test(t)) return {kind:'rotate',i,t};
     if ((m = t.match(/^local\s+(\w+)\s*=\s*([\w.]+)$/))) return { kind: "alias", i, t, name: m[1], path: m[2] };
     if ((m = t.match(/^print\(\s*"(.*)"\s*\)$/))) return { kind: "print", i, t, s: m[1] };
     if ((m = t.match(/^hit\.Parent:ScaleTo\(\s*([\d.]+)\s*\)$/))) return { kind: "scale", i, t, n: parseFloat(m[1]) };
@@ -81,8 +82,12 @@
       case "alias": return [{ tok: o.name + " =", ko: "이름표 붙이기" }].concat(pathChips(o.path));
       case "print": return [{ tok: "print", ko: "출력창에 말하기" }, { tok: '"' + o.s + '"', ko: "할 말" }];
       case "scale": return pathChips(o.t).concat([{ put: o.n + "배" }]);
+      case "rotate": return [{tok:'CFrame.Angles',ko:'speed 값만큼 X축으로 조금 돌기',hl:'plate'}];
       case "move": return pathChips("hit.Parent:MoveTo").concat([{ put: "(" + o.v.join(", ") + ")" }]);
-      case "set": return pathChips(o.lhs).concat([{ put: o.rhs }]);
+      case "set": {
+        const subtract=o.lhs==='humanoid.Health' && o.rhs.match(/^humanoid\.Health\s*-\s*([\d.]+)$/);
+        return subtract ? [{tok:'Health',ko:'지금 체력 읽기',hl:'char'},{tok:'− '+subtract[1],ko:subtract[1]+' 빼기'},{tok:'Health =',ko:'계산한 값을 체력에 넣기',hl:'char'}] : pathChips(o.lhs).concat([{ put: o.rhs }]);
+      }
       default: return [{ tok: o.t || "", ko: "" }];
     }
   }
@@ -136,7 +141,7 @@
         move: uses(/MoveTo/), num: uses(/script\.Parent\.Transparency/) && !uses(/while/), gap: uses(/CanCollide|Transparency/) && !uses(/workspace\.Door/), color: uses(/BrickColor/)
       };
       const tp = (code.match(/TargetPosition\s*=\s*(-?[\d.]+)/g) || []).map((s) => parseFloat(s.split("=")[1]));
-      S = { F, plateT: 0, plateC: true, doorT: 0, doorC: true, textT: 1, speed: 16, hp: 100, scale: 1, head: 1, height: 1, off: 0, lift: tp.length ? Math.min.apply(null, tp) : 0,
+      S = { F, plateT: 0, plateC: true, doorT: 0, doorC: true, textT: 1, speed: 16, hp: 100, jump:50, angle:0, scale: 1, head: 1, height: 1, off: 0, lift: tp.length ? Math.min.apply(null, tp) : 0,
         liftLo: tp.length ? Math.min.apply(null, tp) : 0, liftHi: tp.length ? Math.max.apply(null, tp) : 1, x: 8, dir: 1, y: 0, state: F.lift ? "ride" : "walk", hue: 210, inPlate: false, tele: 0 };
       stage.innerHTML =
         '<div class="g gl"></div><div class="g gr"></div><div class="water"></div>' +
@@ -163,7 +168,7 @@
       if (S.F.color) pl.style.background = "hsl(" + S.hue + " 70% 55%)";
       if (S.F.tex) pl.style.backgroundPosition = (S.off * 14) + "px 0";
       const liftPx = S.F.lift ? (S.lift - S.liftLo) / ((S.liftHi - S.liftLo) || 1) * 96 : 0;
-      pl.style.transform = "translateY(" + (-liftPx) + "px)";
+      pl.style.transform = "translateY(" + (-liftPx) + "px)" + (/CFrame.Angles/.test(code)?' perspective(300px) rotateX('+S.angle+'deg)':'');
       const d = stage.querySelector(".door");
       if (d) { d.style.opacity = String(Math.max(0.1, 1 - S.doorT)); d.classList.toggle("open", !S.doorC); }
       const sg = stage.querySelector(".sign");
@@ -181,6 +186,7 @@
     function meterPaint() {
       const m = [];
       if (/WalkSpeed/.test(code)) m.push(["걷는 속도", S.speed, Math.min(S.speed / 40, 1)]);
+      if (/JumpPower/.test(code)) m.push(["점프 힘", S.jump, Math.min(S.jump / 100, 1)]);
       if (/Health/.test(code)) m.push(["체력", Math.max(S.hp, 0), Math.max(S.hp, 0) / 100]);
       if (/ScaleTo/.test(code)) m.push(["몸 크기", S.scale, Math.min(S.scale / 2, 1)]);
       if (/HeadScale/.test(code)) m.push(["머리 크기", S.head, Math.min(S.head / 3, 1)]);
@@ -199,7 +205,7 @@
     }
 
     /* ----- 아바타 움직임 ----- */
-    function respawn() { S.x = S.F.lift ? 50 : 8; S.dir = 1; S.y = 0; S.state = S.F.lift ? "ride" : "walk"; S.hp = 100; S.scale = 1; S.head = 1; S.height = 1; S.speed = /WalkSpeed/.test(code) ? 16 : S.speed; S.inPlate = false; meterPaint(); }
+    function respawn() { S.x = S.F.lift ? 50 : 8; S.dir = 1; S.y = 0; S.state = S.F.lift ? "ride" : "walk"; S.hp = 100; S.scale = 1; S.head = 1; S.height = 1; S.jump = 50; S.angle = 0; S.speed = /WalkSpeed/.test(code) ? 16 : S.speed; S.inPlate = false; meterPaint(); }
     function step(t) {
       if (!el.isConnected) { run++; playing=false; raf=0; return; }
       const dt = Math.min((t - (last || t)) / 1000, 0.05); last = t;
@@ -252,6 +258,7 @@
           await sleep(100);
         }
       } else if (o.kind === "set") apply(o);
+      else if (o.kind === "rotate") { S.angle=(S.angle+Number((code.match(/local\s+speed\s*=\s*(-?[\d.]+)/)||[])[1]||10))%360; paint(); }
       else if (o.kind === "scale") { S.scale = o.n; bang("크기 " + o.n); }
       else if (o.kind === "move") { S.tele = 1; paint(); await sleep(300); S.state = "top"; S.tele = 0; bang("슝!"); setTimeout(() => { if (S.state === "top") respawn(); }, 2600); }
       else if (o.kind === "print") { out.hidden = false; out.insertAdjacentHTML("beforeend", "<div>" + esc(o.s) + "</div>"); const r = out.querySelectorAll("div"); if (r.length > 4) r[0].remove(); }
@@ -271,6 +278,7 @@
       else if (/^workspace\.Door\.CanCollide$/.test(L)) S.doorC = val;
       else if (/TextTransparency$/.test(L)) S.textT = val;
       else if (/^humanoid\.WalkSpeed$/.test(L)) S.speed = val;
+      else if (/^humanoid\.JumpPower$/.test(L)) S.jump = val;
       else if (/^humanoid\.Health$/.test(L)) { S.hp = rel ? S.hp + val : val; bang(rel ? String(val) : "체력 " + val); if (S.hp <= 0) { S.state = "dead"; setTimeout(() => { if (S.state === "dead") respawn(); }, 1600); } }
       else if (/HeadScale/.test(L)) S.head = val;
       else if (/BodyHeightScale/.test(L)) S.height = val;

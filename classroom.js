@@ -7,7 +7,7 @@
   let ctx, host, venue, session, items = [], selected = 0, currentKey = '', channel, popup, screenPayload, screenChannel;
   let view = freshView(), cleanups = [], projected = false, originalSignature = '';
   const room = 'dm-class-' + Math.random().toString(36).slice(2);
-  function freshView() { return {mode:'explain',step:0,code:0,question:0,reveal:false,level:'min',codes:{}}; }
+  function freshView() { return {mode:'explain',step:0,code:0,question:0,reveal:false,level:'min',codes:{},compare:{}}; }
   const button = (text, action, value='', active=false) => '<button class="btn '+(active?'':'ghost')+'" data-class="'+action+'" data-value="'+esc(value)+'"'+(active?' aria-pressed="true"':'')+'>'+esc(text)+'</button>';
   const list = (a) => '<ol class="class-actions">'+(a||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>';
   function stopMedia() { cleanups.forEach(f=>f()); cleanups=[]; }
@@ -47,11 +47,14 @@
       const st=steps[v.step-1];
       body='<div class="class-kicker">'+(st?'따라 하기 '+v.step+' / '+steps.length:'오늘의 성공')+'</div><h2>'+esc(st?st.t:b.title)+'</h2><p class="class-lead">'+esc(st?st.d:(b.levels?.min || b.goal))+'</p>';
       if(!st) body+='<p>'+esc(b.goal||'')+'</p>'+(b.english?'<div class="class-hint">'+esc(b.english)+'</div>':'');
+      if(st?.code) body+='<pre class="class-focus-code"><code>'+esc(st.code)+'</code></pre>';
+      if(b.comparison==='health') body+=DMHealthCompare.render({},false);
       if(b.build) body+='<div class="class-build"></div>';
       if(st && b.coreSteps && v.step>b.coreSteps) body+='<p class="class-kicker">기본 성공 후 골라 하는 활동</p>';
     } else if(v.mode==='demo') {
       body='<div class="class-kicker">결과를 예상하고 실행해 봐요</div><h2>'+esc(b.title)+'</h2>';
-      if(b.codes?.length) {
+      if(b.comparison==='health') body+=DMHealthCompare.render(v.compare,true);
+      else if(b.codes?.length) {
         const code=b.codes[Math.min(v.code,b.codes.length-1)];
         body+='<p>'+esc(code.name)+' · 넣는 곳: '+esc(code.where)+'</p><div class="class-sim"></div><p class="class-caption">이 화면은 이해를 돕는 시뮬레이션이에요. 만든 작품은 Roblox Studio에서 Play로 확인해요.</p>';
       } else if(b.demo) body+='<div class="class-demo"></div>';
@@ -90,7 +93,7 @@
     host.innerHTML='<section class="class-console"><div class="class-heading"><div><p class="class-kicker">민영쌤의 수업 도구</p><h1>오늘 수업</h1><p>설명, 시범, 복습, 미션을 필요한 순간에 골라 보여 주세요.</p></div><a class="btn ghost" href="#teacher-edit">교육과정 편집·저장</a></div>'+
       '<div class="class-toolbar"><label>장소 <select data-class-select="venue">'+vs.map(v=>'<option value="'+esc(v.id)+'"'+(v.id===venue.id?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></label><label>오늘 차시 <select data-class-select="session">'+venue.sessions.map(s=>'<option value="'+s.n+'"'+(s.n===session?.n?' selected':'')+'>'+s.n+'차시 · '+esc(s.title)+'</option>').join('')+'</select></label>'+button('이 화면 크게 보여주기','project')+button('학생용 창 열기','window')+'<a class="btn ghost" href="?student=1#home" target="_blank" rel="noopener">실제 학생 화면 확인</a></div>'+
       '<p class="small">수업 중 선택·순서 변경은 지금 진행에만 적용돼요. 학생용 창은 같은 PC의 확장 화면에 옮겨 사용해요. 학생 PC에 자동 전송되는 기능은 아니에요.</p><p id="class-message" role="status"></p>'+
-      '<div class="class-layout"><aside class="class-queue"><h2>오늘의 순서</h2>'+items.map((it,i)=>'<div class="class-queue-row '+(i===selected?'selected':'')+'">'+button((i+1)+'. '+(it.review?'복습 · ':'')+it.block.title,'select',i,i===selected)+(it.block.id.startsWith('t-')?'<small>'+esc(it.block.required===false?'선택 활동':'')+'</small>':'')+'<div>'+button('위로','up',i)+button('아래로','down',i)+'</div></div>').join('')+
+      '<div class="class-layout"><aside class="class-queue"><h2>오늘의 순서</h2>'+items.map((it,i)=>'<div class="class-queue-row '+(i===selected?'selected':'')+'">'+button((i+1)+'. '+(it.review?'복습 · ':'')+it.block.title,'select',i,i===selected)+(it.block.required===false?'<small>'+esc(it.block.required===false?'선택 활동':'')+'</small>':'')+'<div>'+button('위로','up',i)+button('아래로','down',i)+'</div></div>').join('')+
       '<label>지난 활동 다시 꺼내기<select data-class-select="review"><option value="">복습할 활동 선택</option>'+Object.values(ctx.blocks).filter(x=>x.status==='done').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label>'+button('원래 차시 구성으로','reset')+'</aside><div class="class-work"><div class="class-tabs" role="group" aria-label="수업 화면 종류">'+Object.entries(modes).map(([k,t])=>button(t,'mode',k,view.mode===k)).join('')+'</div>'+
       controls(b)+'<section class="class-stage" aria-label="아이들에게 보여줄 내용">'+stageHTML(p)+'</section>'+privateNotes(b)+'</div></div></section>';
     host.onclick=handle;
@@ -115,7 +118,7 @@
     if(!b)return '';
     let s='';
     if(view.mode==='explain') s=button('목표','step',0,view.step===0)+(b.steps||[]).map((st,i)=>button((i+1)+'. '+st.t,'step',i+1,view.step===i+1)).join('');
-    if(view.mode==='demo') s=(b.codes||[]).map((c,i)=>button(c.name,'code',i,view.code===i)).join('')+(b.codes?.length?button('실행·멈춤','command','play')+button('밟으러 가기','command','walk'):'');
+    if(view.mode==='demo' && b.comparison!=='health') s=(b.codes||[]).map((c,i)=>button(c.name,'code',i,view.code===i)).join('')+(b.codes?.length?button('실행·멈춤','command','play')+button('밟으러 가기','command','walk'):'');
     if(view.mode==='review') s=(b.quiz||[]).map((_,i)=>button((i+1)+'번','question',i,view.question===i)).join('')+(b.quiz?.length?button(view.reveal?'정답 가리기':'정답 보여주기','answer'):'');
     if(view.mode==='mission')s=Object.entries(levels).map(([k,t])=>button(t,'level',k,view.level===k)).join('');
     return '<div class="class-controls">'+s+'</div>';
@@ -138,11 +141,21 @@
     else if(a==='step'||a==='code'||a==='question'){view[a]=Number(v);view.reveal=false;}
     else if(a==='answer')view.reveal=!view.reveal;
     else if(a==='level')view.level=v;
+    else if(a==='compare')view.compare=DMHealthCompare.next(view.compare,v);
     else return;
-    if(projected)project();else draw();send();
+    const scrollRoot=projected?document.querySelector('#class-projector'):document.scrollingElement;
+    const scrollTop=scrollRoot?.scrollTop;
+    if(projected)project(a!=='compare');else draw();
+    if(a==='compare'){
+      if(scrollRoot)scrollRoot.scrollTop=scrollTop;
+      const root=projected?document.querySelector('#class-projector'):host;
+      const next=root?.querySelector('[data-class="compare"][data-value="'+v+'"]');
+      if(next&&!next.disabled)next.focus({preventScroll:true});
+    }
+    send();
   }
   function command(root,action) { if(!['play','walk'].includes(action))return;root?.querySelector('.class-sim [data-a="'+action+'"]')?.click(); }
-  function project() {
+  function project(focus=true) {
     stopMedia();projected=true;
     let el=document.querySelector('#class-projector');
     if(!el){el=document.createElement('div');el.id='class-projector';el.setAttribute('role','dialog');el.setAttribute('aria-label','수업 크게 보기');el.setAttribute('aria-modal','true');document.body.appendChild(el);}
@@ -150,7 +163,7 @@
     document.body.classList.add('class-projecting');
     const p=data();
     el.innerHTML='<div class="class-project-toolbar">'+Object.entries(modes).map(([k,t])=>button(t,'mode',k,view.mode===k)).join('')+button('수업 도구로 돌아가기','close')+'</div>'+controls(p?.block)+'<section class="class-stage">'+stageHTML(p)+'</section>';
-    el.onclick=handle;mountMedia(el,p,(k,c)=>{view.codes[k]=c;send();});el.querySelector('button')?.focus();
+    el.onclick=handle;mountMedia(el,p,(k,c)=>{view.codes[k]=c;send();});if(focus)el.querySelector('button')?.focus();
   }
   function closeProjection() {if(!projected)return;stopMedia();projected=false;document.querySelector('#class-projector')?.remove();document.querySelector('#app').inert=false;document.querySelector('header').inert=false;document.body.classList.remove('class-projecting');draw();host?.querySelector('[data-class="project"]')?.focus();}
   function screen(el,key) {

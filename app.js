@@ -236,6 +236,7 @@ function renderBlock(id, sn) {
   if (b.from && b.from.length) h += '<p class="small from">처음 배운 곳 · ' + b.from.filter((f) => S.blocks[f]).map((f) => { const fs = sessionOfBlock(f); return '<a href="#b-' + esc(f) + '">' + (fs ? fs.n + "차시 " : "") + esc(S.blocks[f].title) + "</a>"; }).join(" · ") + "</p>";
   if (b.goal) h += '<p class="goal-line">' + esc(b.goal) + "</p>";
   if (b.levels) h += studentGoals(b);
+  if (b.comparison === 'health' && window.DMHealthCompare) h += window.DMHealthCompare.render({}, false);
   if (b.english) h += '<div class="eng-note sec"><b>오늘 치는 영어</b><span>' + esc(b.english) + "</span></div>";
   const stepsHTML = b.steps ? '<ol class="steps">' + b.steps.map((st) => "<li><div><b>" + esc(st.t) + "</b>" + esc(st.d || "") + "</div></li>").join("") + "</ol>" : "";
   if (b.build) {
@@ -396,6 +397,9 @@ async function loadTeacher() {
   const d = await S.db.doc("teacher/draft").get();
   if (d.exists && d.data().json) { S.draft = JSON.parse(d.data().json); S.savedAt = d.data().savedAt || ""; }
   if (!S.draft) { S.draft = deep(S.cur); S.draft.venues.forEach((v) => v.sessions.forEach((s) => (s.spell = ""))); }
+  const lesson6Update = window.DMClassModel.upgradeLesson6(S.draft);
+  S.draft = lesson6Update.value;
+  if (lesson6Update.changed) S.dirty = true;
   S.draft.status = S.draft.status || {};
   S.edVenue = S.venue;
   const pd = await S.db.doc("teacher/published").get();
@@ -714,7 +718,7 @@ async function start() {
     S.cards = cards; cards.forEach((c) => (S.cardMap[c.id] = c));
     blocks.forEach((b) => { S.blocks[b.id] = b; S.order.push(b.id); });
     blocks.forEach((b) => (b.codes || []).forEach((c, i) => { const sc = { kind: "script", id: "s-" + b.id + "-" + i, block: b.id, title: b.title, name: c.name, where: c.where, code: c.code }; S.scripts.push(sc); S.scriptMap[sc.id] = sc; }));
-    S.cur = cur; S.help = help;
+    S.cur = window.DMClassModel.upgradeLesson6(cur).value; S.help = help;
     CARDRE = [];
     cards.forEach((c) => { c.lines.forEach((l) => CARDRE.push({ card: c, re: toRe(l), back: false })); });
     cards.forEach((c) => { (c.back || []).forEach((l) => CARDRE.unshift({ card: c, re: new RegExp("^" + l.replace(/\s+/g, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), back: true })); });

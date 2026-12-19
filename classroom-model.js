@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const copy = (x) => JSON.parse(JSON.stringify(x));
-  const keys = ['id','title','sub','goal','english','levels','steps','codes','build','demo','quiz','tips','fixes','rules','settings','coreSteps','missions','starterSteps','resources','required'];
+  const keys = ['id','title','sub','goal','english','levels','steps','codes','build','demo','quiz','tips','fixes','rules','settings','coreSteps','missions','starterSteps','resources','required','comparison'];
   function publicBlock(block) {
     const out = {};
     keys.forEach((k) => { if (block[k] !== undefined) out[k] = copy(block[k]); });
@@ -21,10 +21,21 @@
       step: Math.max(0, Number(view.step) || 0), code: Math.max(0, Number(view.code) || 0),
       question: Math.max(0, Number(view.question) || 0), reveal: !!view.reveal,
       level: ['min','basic','chal'].includes(view.level) ? view.level : 'min',
-      codes: copy(view.codes || {})
+      codes: copy(view.codes || {}),
+      compare: Object.fromEntries(['damage','left','right','leftBefore','rightBefore'].map(k=>[k,Number.isFinite(view.compare?.[k])?view.compare[k]:null]))
     }};
   }
-  const model = { publicBlock, queue, payload };
+  // 저장된 예전 기본 초안만 갱신한다. 사용자가 직접 바꾼 차시 구성은 보존한다.
+  function upgradeLesson6(curriculum) {
+    const value=copy(curriculum); let changed=false;
+    for(const v of value.venues || []) for(const s of v.sessions || []) {
+      if(s.n!==6 || s.lesson6Revision===2 || JSON.stringify(s.blocks)!==JSON.stringify(['j6-speed','j6-grow','j6-kill'])) continue;
+      s.blocks=['j6-kill','j6-damage','j6-compare','j6-speed','j6-grow','j6-hero','j6-repeat'];
+      s.title='체력을 바꾸는 두 발판'; s.lesson6Revision=2; changed=true;
+    }
+    return {value,changed};
+  }
+  const model = { publicBlock, queue, payload, upgradeLesson6 };
   if (typeof module !== 'undefined') module.exports = model;
   root.DMClassModel = model;
 })(typeof window === 'undefined' ? globalThis : window);
