@@ -2,21 +2,23 @@
 (function (root) {
   'use strict';
   const copy = (x) => JSON.parse(JSON.stringify(x));
+  const Custom = root.DMCustom || (typeof require==='function'?require('./custom-activity.js'):null);
   const keys = ['id','title','sub','goal','english','levels','steps','codes','build','demo','quiz','tips','fixes','rules','settings','coreSteps','missions','starterSteps','resources','required','comparison'];
   function publicBlock(block) {
     const out = {};
     keys.forEach((k) => { if (block[k] !== undefined) out[k] = copy(block[k]); });
+    if(block.custom)out.custom=Custom.normalize(block.custom);
     return out;
   }
   function queue(session, blocks) {
     return (session.blocks || []).flatMap((entry, i) => {
-      if (entry && entry.note) return [{ key: 'note-' + i, block: { id: 'note-' + i, title: String(entry.note.t || '활동'), goal: String(entry.note.d || ''), steps: [] }, review: false }];
+      if (entry && entry.note) {const note=Custom.normalize(entry.note);return [{key:'note-'+i,block:{id:'note-'+i,title:note.t,goal:note.d,steps:[],custom:note},review:false}];}
       const id = typeof entry === 'string' ? entry : entry.id;
       return blocks[id] ? [{ key: id + '-' + i, block: publicBlock(blocks[id]), review: !!entry.review }] : [];
     });
   }
   function entries(items) {
-    return items.map(it=>it.block.id.startsWith('note-')?{note:{t:String(it.block.title),d:String(it.block.goal||'')}}:it.review?{id:it.block.id,review:true}:it.block.id);
+    return items.map(it=>it.block.id.startsWith('note-')?{note:Custom.normalize(it.block.custom||{t:it.block.title,d:it.block.goal})}:it.review?{id:it.block.id,review:true}:it.block.id);
   }
   function move(items, key, before) {
     const out=items.slice(),i=out.findIndex(it=>it.key===key);

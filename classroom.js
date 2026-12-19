@@ -48,9 +48,27 @@
   function publicResources(b) {
     return (b.resources||[]).map(r=>/^https:\/\/|^assets\//.test(r.url)?'<a class="btn ghost" href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.label)+'</a>':'').join('');
   }
+  function editCustom(index) {
+    const item=index==null?null:items[index];
+    if(item&&!item.block.id.startsWith('note-'))return;
+    const n=DMCustom.normalize(item?.block.custom||{t:item?.block.title||'',d:item?.block.goal||''});
+    const fields=[['t','활동 제목',1],['d','설명 · 아이들에게 설명할 내용',5],['demo','시범 · 보여줄 순서와 예상 결과',5],['code','시범 코드 · 필요한 경우에만 입력',6],['review','복습 · 아이들에게 물어볼 질문',3],['answer','복습 답 · 답 보여주기를 누르면 표시',3],['min','추가 미션 · 도움받아 시작',3],['basic','추가 미션 · 혼자 해 보기',3],['chal','추가 미션 · 새롭게 도전',3]];
+    const dialog=document.createElement('dialog');dialog.className='custom-editor';
+    dialog.innerHTML='<h2 id="custom-editor-heading">'+(item?'내 활동 수정':'직접 만든 활동 넣기')+'</h2><p>설명·시범·복습·추가 미션을 채워 주세요. 입력한 내용은 게시하면 학생도 볼 수 있어요.</p><form>'+fields.map(([key,label,rows])=>'<label>'+label+(rows===1?'<input name="'+key+'" maxlength="'+DMCustom.fields[key]+'" required value="'+esc(item?n[key]||'':key==='t'?'':n[key]||'')+'">':'<textarea name="'+key+'" rows="'+rows+'" maxlength="'+DMCustom.fields[key]+'"'+(key==='code'?' spellcheck="false"':'')+'>'+esc(n[key]||'')+'</textarea>')+'</label>').join('')+'<p class="small">비워 둔 화면은 준비 중 안내가 표시돼요. 시범 코드는 자동 실행하지 않고 복사해서 Studio에서 확인해요.</p><div class="custom-editor-actions"><button type="button" class="btn ghost" data-custom-cancel>취소</button><button class="btn">'+(item?'수정 적용':'활동 넣기')+'</button></div></form>';
+    dialog.setAttribute('aria-labelledby','custom-editor-heading');document.body.append(dialog);
+    dialog.querySelector('[data-custom-cancel]').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
+    dialog.querySelector('form').onsubmit=e=>{e.preventDefault();e.stopPropagation();const form=e.target,raw=Object.fromEntries(fields.map(([k])=>[k,form.elements[k].value.trim()]));if(!raw.t)return;const note=DMCustom.normalize(raw);remember();
+      const key=item?.key||'custom-'+Date.now(),id=item?.block.id||'note-'+Date.now();
+      const next={key,block:{id,title:note.t,goal:note.d,steps:[],custom:note},review:false};
+      if(item){items[index]=next;selected=index;}else{const at=items.length?selected+1:0;items.splice(at,0,next);selected=at;}
+      view=freshView();message='활동 내용을 적용했어요. 내 컴퓨터에 남기려면 초안을 저장하고, 학생에게 공개하려면 게시해 주세요.';stash();dialog.close();draw();send();
+    };
+    dialog.showModal();dialog.querySelector('input').focus();
+  }
   function stageHTML(p) {
     if(!p) return '<p>교육과정 편집에서 활동을 넣어 주세요.</p>';
     const b=p.block,v=p.view,steps=b.steps||[],q=(b.quiz||[])[v.question];
+    if(b.custom)return '<div class="class-stage-head">'+esc(p.session)+'</div>'+DMCustom.render(b.custom,v.mode,v);
     let body='';
     if(v.mode==='explain') {
       const st=steps[v.step-1];
@@ -105,8 +123,8 @@
     host.innerHTML='<section class="class-console"><div class="class-heading"><div><p class="class-kicker">민영쌤의 수업 도구</p><h1>오늘 수업</h1><p>설명, 시범, 복습, 미션을 필요한 순간에 골라 보여 주세요.</p></div><a class="btn ghost" href="#teacher-edit">교육과정 편집·저장</a></div>'+
       '<div class="class-toolbar"><label>장소 <select data-class-select="venue">'+vs.map(v=>'<option value="'+esc(v.id)+'"'+(v.id===venue.id?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></label><label>오늘 차시 <select data-class-select="session">'+venue.sessions.map(s=>'<option value="'+s.n+'"'+(s.n===session?.n?' selected':'')+'>'+s.n+'차시 · '+esc(s.title)+'</option>').join('')+'</select></label>'+button('이 화면 크게 보여주기','project')+button('학생용 창 열기','window')+'<a class="btn ghost" href="?student=1#home" target="_blank" rel="noopener">실제 학생 화면 확인</a></div>'+
       '<p class="small">카드를 끌어 순서를 바꾸세요. 변경은 현재 탭에 보관되며, 초안 저장 후 학생 화면에 게시할 수 있어요. 게시하면 저장된 전체 교육과정이 반영돼요. 별도 학생 창은 같은 PC용이며 학생 PC에 자동 전송되지 않아요.</p><div class="class-savebar">'+button('한 단계 되돌리기','undo')+button('비공개 초안 저장','saveplan')+button('학생 화면에 게시','publishplan')+'<a class="btn ghost" href="#teacher-edit">GitHub 연결·교육과정 편집</a></div><p id="class-message" role="status">'+esc(message)+'</p>'+
-      '<div class="class-layout"><aside class="class-queue"><h2>오늘의 순서</h2><div class="class-drag-list">'+items.map((it,i)=>'<div data-plan-key="'+esc(it.key)+'" class="class-queue-row '+(i===selected?'selected':'')+'">'+button('⠿ '+(i+1)+'. '+(it.review?'복습 · ':'')+it.block.title,'select',i,i===selected)+(it.block.required===false?'<small>선택 활동</small>':'')+'<div>'+button('위로','up',i)+button('아래로','down',i)+button('오늘은 빼기','remove',i)+'</div></div>').join('')+'<div class="class-drop-end">여기에 놓으면 맨 뒤로</div></div>'+
-      '<details class="class-parked"><summary>오늘은 뺀 활동 ('+parked.length+')</summary>'+parked.map((it,i)=>'<p>'+esc(it.block.title)+button('다시 넣기','restore',i)+'</p>').join('')+'</details><label>다른 수업 활동 넣기<select data-class-select="add"><option value="">활동을 골라 넣기</option>'+Object.values(ctx.blocks).filter(x=>x.status==='done').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><label>지난 활동 복습으로 넣기<select data-class-select="review"><option value="">복습할 활동 선택</option>'+Object.values(ctx.blocks).filter(x=>x.status==='done').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><details><summary>직접 쓴 활동 넣기</summary><form id="class-note"><label>제목<input name="title" maxlength="120" required></label><label>학생에게 보여줄 설명<textarea name="description" maxlength="3000" required></textarea></label><button class="btn">활동 넣기</button></form></details>'+button('저장된 차시 구성으로','reset')+'</aside><div class="class-work"><div class="class-tabs" role="group" aria-label="수업 화면 종류">'+Object.entries(modes).map(([k,t])=>button(t,'mode',k,view.mode===k)).join('')+'</div>'+
+      '<div class="class-layout"><aside class="class-queue"><h2>오늘의 순서</h2><div class="class-drag-list">'+items.map((it,i)=>'<div data-plan-key="'+esc(it.key)+'" class="class-queue-row '+(i===selected?'selected':'')+'">'+button('⠿ '+(i+1)+'. '+(it.review?'복습 · ':'')+it.block.title,'select',i,i===selected)+(it.block.required===false?'<small>선택 활동</small>':'')+'<div>'+button('위로','up',i)+button('아래로','down',i)+button('오늘은 빼기','remove',i)+(it.block.id.startsWith('note-')?button('내용 수정','editcustom',i):'')+'</div></div>').join('')+'<div class="class-drop-end">여기에 놓으면 맨 뒤로</div></div>'+
+      '<details class="class-parked"><summary>오늘은 뺀 활동 ('+parked.length+')</summary>'+parked.map((it,i)=>'<p>'+esc(it.block.title)+button('다시 넣기','restore',i)+'</p>').join('')+'</details><label>다른 수업 활동 넣기<select data-class-select="add"><option value="">활동을 골라 넣기</option>'+Object.values(ctx.blocks).filter(x=>x.status==='done').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><label>지난 활동 복습으로 넣기<select data-class-select="review"><option value="">복습할 활동 선택</option>'+Object.values(ctx.blocks).filter(x=>x.status==='done').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label>'+button('직접 만든 활동 넣기','newcustom')+''+button('저장된 차시 구성으로','reset')+'</aside><div class="class-work"><div class="class-tabs" role="group" aria-label="수업 화면 종류">'+Object.entries(modes).map(([k,t])=>button(t,'mode',k,view.mode===k)).join('')+'</div>'+
       controls(b)+'<section class="class-stage" aria-label="아이들에게 보여줄 내용">'+stageHTML(p)+'</section>'+privateNotes(b)+'</div></div></section>';
     host.onclick=e=>{if(suppressClick)return;handle(e);};
     host.querySelectorAll('.class-savebar button,.class-toolbar select,.class-queue button,.class-queue select,.class-queue input,.class-queue textarea').forEach(el=>{if(busy)el.disabled=true;});
@@ -117,7 +135,6 @@
     list.onpointermove=e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){drag.moved=true;list.setPointerCapture(e.pointerId);}if(!drag.moved)return;e.preventDefault();list.querySelectorAll('.dragover').forEach(x=>x.classList.remove('dragover'));document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-plan-key],.class-drop-end')?.classList.add('dragover');};
     list.onpointerup=e=>{if(!drag)return;const d=drag;drag=null;const to=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-plan-key],.class-drop-end');if(d.moved){suppressClick=true;setTimeout(()=>suppressClick=false,0);if(to&&to.dataset.planKey!==d.key){remember();const active=items[selected];items=M.move(items,d.key,to.dataset.planKey);selected=items.indexOf(active);message='드래그로 순서를 바꿨어요. 초안을 저장하면 다음 수업에도 사용할 수 있어요.';stash();draw();send();}}list.querySelectorAll('.dragover').forEach(x=>x.classList.remove('dragover'));};
     list.onpointercancel=()=>{drag=null;list.querySelectorAll('.dragover').forEach(x=>x.classList.remove('dragover'));};
-    host.querySelector('#class-note').onsubmit=e=>{e.preventDefault();e.stopPropagation();if(busy)return;const f=e.target,t=f.elements.title.value.trim(),d=f.elements.description.value.trim();if(!t)return;remember();items.push({key:'custom-'+Date.now(),block:{id:'note-'+Date.now(),title:t,goal:d,steps:[]},review:false});selected=items.length-1;view=freshView();stash();draw();send();};
     host.onchange=e=>{
       const type=e.target.dataset.classSelect;
       if(busy)return;
@@ -138,6 +155,7 @@
   }
   function controls(b) {
     if(!b)return '';
+    if(b.custom){const c=view.mode==='review'&&b.custom.answer?button(view.reveal?'답 가리기':'답 보여주기','answer'):view.mode==='mission'?Object.entries(levels).map(([k,t])=>button(t,'level',k,view.level===k)).join(''):'';return '<div class="class-controls">'+c+'</div>';}
     let s='';
     if(view.mode==='explain') s=button('목표','step',0,view.step===0)+(b.steps||[]).map((st,i)=>button((i+1)+'. '+st.t,'step',i+1,view.step===i+1)).join('');
     if(view.mode==='demo' && !['health','escape','hint'].includes(b.comparison)) s=(b.codes||[]).map((c,i)=>button(c.name,'code',i,view.code===i)).join('')+(b.codes?.length?button('실행·멈춤','command','play')+button('밟으러 가기','command','walk'):'');
@@ -149,6 +167,7 @@
     const target=e.target.closest('[data-class]');if(!target)return;
     const a=target.dataset.class,v=target.dataset.value;
     if(busy)return;
+    if(a==='newcustom'||a==='editcustom'){editCustom(a==='newcustom'?null:Number(v));return;}
     if(a==='saveplan'||a==='publishplan'){
       if(!ctx.owner){stash();message='편집한 순서는 이 탭에 보관했어요. GitHub 연결·교육과정 편집에서 연결한 뒤 오늘 수업으로 돌아와 주세요.';draw();return;}
       busy=true;message=a==='saveplan'?'비공개 초안 저장 중…':'학생용 교육과정 게시 중…';draw();

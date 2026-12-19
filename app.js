@@ -199,7 +199,7 @@ function renderSession(n) {
   else if (!isOpen(s)) body = '<div class="sec">' + lockBox(s) + "</div>";
   else body = '<div class="list sec">' + list.map((e, i) => {
     const nt = noteOf(e);
-    if (nt) return '<div class="card tact"><div class="row" style="justify-content:space-between"><h3>' + (i + 1) + ". " + esc(nt.t) + '</h3><span class="chip act">선생님 활동</span></div>' + (nt.d ? '<div class="small">' + esc(nt.d) + "</div>" : "") + "</div>";
+    if (nt) return window.DMCustom.student(nt,i+1);
     const id = bid(e), b = S.blocks[id];
     return '<a class="card' + (isRev(e) ? " rev" : "") + '" href="#b-' + esc(id) + "@" + s.n + '"><div class="row" style="justify-content:space-between"><h3>' + (i + 1) + ". " + (b.required === false ? '<span class="class-priority">선택 활동</span>' : "") + esc(b.title) + "</h3><span class=\"row\">" + (isRev(e) ? '<span class="chip rev">🔁 복습</span>' : "") + tags(b) + "</span></div><div class=\"small\">" + esc(b.sub || "") + "</div></a>";
   }).join("") + "</div>";
@@ -691,7 +691,7 @@ document.addEventListener("submit", async (e) => {
   } else if (f.classList.contains("onote-ed")) {
     const n = +f.dataset.n, i = +f.dataset.i, ss = edVenue().sessions.find((x) => x.n === n), tt = f.elements.t.value.trim();
     if (!ss || !tt) return;
-    pushHist(); ss.blocks[i] = { note: { t: tt, d: f.elements.d.value.trim() } }; S.edit = null; route();
+    pushHist(); ss.blocks[i] = { note: window.DMCustom.normalize({...ss.blocks[i].note,t:tt,d:f.elements.d.value.trim()}) }; S.edit = null; route();
   } else if (f.id === "addv") {
     const nm = f.nm.value.trim(); if (!nm) return;
     pushHist(); const v = deep(edVenue()); v.id = "v" + Date.now().toString(36); v.name = nm; v.note = ""; v.sessions.forEach((s) => { s.date = null; }); S.draft.venues.push(v); S.edVenue = v.id; route();
