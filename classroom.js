@@ -106,6 +106,7 @@
   }
   function privateNotes(b) {
     if(!b)return '';
+    if(!ctx.owner)return '<div class="class-private"><p>수업 진행은 바로 사용할 수 있어요. 비공개 강사 메모와 정답을 보려면 <a href="#teacher-edit">GitHub에 연결</a>해 주세요.</p></div>';
     const n=ctx.notes[b.id]||{};
     const part=(title,a)=>a?.length?'<h3>'+title+'</h3>'+list(a):'';
     return '<details class="class-private"><summary>강사 메모 · 학생용 창에 표시되지 않아요</summary>'+part('수업 전 점검',n.check)+part('순회 포인트',n.watch)+(n.qa?.length?'<h3>강사용 문항과 정답</h3>'+list(n.qa.map(q=>q.q+' → '+q.o[q.a])):'')+'<p>확장 화면이 없으면 위의 ‘이 화면 크게 보여주기’를 사용하세요.</p></details>';

@@ -490,6 +490,10 @@ function bigClose() { BIG = null; $("#big").hidden = true; }
 function route() {
   if (window.DMClassroom) DMClassroom.dispose();
   const h = (location.hash || "#home").slice(1);
+  const studentView = new URLSearchParams(location.search).has('student');
+  if (h.startsWith('teacher') && !studentView) S.instructorView = true;
+  $('#tbtn').hidden = studentView || !(S.owner || S.instructorView);
+  document.body.classList.toggle('class-teacher', h === 'teacher');
   let html;
   if (h === "home" || h === "") html = renderHome();
   else if (/^s-\d+$/.test(h)) html = renderSession(parseInt(h.slice(2), 10));
@@ -503,7 +507,7 @@ function route() {
   else if (h.startsWith('screen/')) html = '<main id="class-screen"></main>';
   else html = notFound();
   $("#app").innerHTML = html;
-  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue }); return; }
+  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, owner:S.owner }); return; }
   if (h.startsWith('screen/')) { DMClassroom.screen($('#class-screen'),h.slice(7)); return; }
   $$(".topnav [data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === h));
   // 비공개 메모는 강사 수업 도구에만 표시한다.
