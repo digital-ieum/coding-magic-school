@@ -53,7 +53,8 @@
       if(st && b.coreSteps && v.step>b.coreSteps) body+='<p class="class-kicker">기본 성공 후 골라 하는 활동</p>';
     } else if(v.mode==='demo') {
       body='<div class="class-kicker">결과를 예상하고 실행해 봐요</div><h2>'+esc(b.title)+'</h2>';
-      if(b.comparison==='escape') body+=DMEscape.render(v.escape,b.id.replace('e8-',''));
+      if(b.comparison==='hint') body+=DMHint.render(v.hint,b.id.replace('e9-',''));
+      else if(b.comparison==='escape') body+=DMEscape.render(v.escape,b.id.replace('e8-',''));
       else if(b.comparison==='keypad') body+=DMKeypad.render(v.keypad,b.id==='e7-quiz'?'8392':'0000');
       else if(b.comparison==='health') body+=DMHealthCompare.render(v.compare,true);
       else if(b.codes?.length) {
@@ -120,7 +121,7 @@
     if(!b)return '';
     let s='';
     if(view.mode==='explain') s=button('목표','step',0,view.step===0)+(b.steps||[]).map((st,i)=>button((i+1)+'. '+st.t,'step',i+1,view.step===i+1)).join('');
-    if(view.mode==='demo' && !['health','escape'].includes(b.comparison)) s=(b.codes||[]).map((c,i)=>button(c.name,'code',i,view.code===i)).join('')+(b.codes?.length?button('실행·멈춤','command','play')+button('밟으러 가기','command','walk'):'');
+    if(view.mode==='demo' && !['health','escape','hint'].includes(b.comparison)) s=(b.codes||[]).map((c,i)=>button(c.name,'code',i,view.code===i)).join('')+(b.codes?.length?button('실행·멈춤','command','play')+button('밟으러 가기','command','walk'):'');
     if(view.mode==='review') s=(b.quiz||[]).map((_,i)=>button((i+1)+'번','question',i,view.question===i)).join('')+(b.quiz?.length?button(view.reveal?'정답 가리기':'정답 보여주기','answer'):'');
     if(view.mode==='mission')s=Object.entries(levels).map(([k,t])=>button(t,'level',k,view.level===k)).join('');
     return '<div class="class-controls">'+s+'</div>';
@@ -145,12 +146,13 @@
     else if(a==='level')view.level=v;
     else if(a==='compare')view.compare=DMHealthCompare.next(view.compare,v);
     else if(a==='escape')view.escape=DMEscape.next(view.escape,v);
+    else if(a==='hint')view.hint=DMHint.next(view.hint,v);
     else if(a==='keypad')view.keypad=DMKeypad.next(view.keypad,v,items[selected].block.id==='e7-quiz'?'8392':'0000');
     else return;
     const scrollRoot=projected?document.querySelector('#class-projector'):document.scrollingElement;
     const scrollTop=scrollRoot?.scrollTop;
-    if(projected)project(!['compare','keypad','escape'].includes(a));else draw();
-    if(['compare','keypad','escape'].includes(a)){
+    if(projected)project(!['compare','keypad','escape','hint'].includes(a));else draw();
+    if(['compare','keypad','escape','hint'].includes(a)){
       if(scrollRoot)scrollRoot.scrollTop=scrollTop;
       const root=projected?document.querySelector('#class-projector'):host;
       const next=root?.querySelector('[data-class="'+a+'"][data-value="'+v+'"]');
