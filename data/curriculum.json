@@ -14,9 +14,9 @@
           "date": null,
           "blocks": [
             "j1-start",
-            "j1-tools",
             "j1-camera",
-            "j2-see"
+            "j1-tools",
+            "j1-stairs"
           ],
           "spellHash": "bf1284f3ac41c629a14cb7f6e0a15367f732c49eb83cfcb66c321606697a0fc7"
         },
