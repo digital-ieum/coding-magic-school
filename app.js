@@ -201,10 +201,10 @@ function renderSession(n) {
     const nt = noteOf(e);
     if (nt) return '<div class="card tact"><div class="row" style="justify-content:space-between"><h3>' + (i + 1) + ". " + esc(nt.t) + '</h3><span class="chip act">선생님 활동</span></div>' + (nt.d ? '<div class="small">' + esc(nt.d) + "</div>" : "") + "</div>";
     const id = bid(e), b = S.blocks[id];
-    return '<a class="card' + (isRev(e) ? " rev" : "") + '" href="#b-' + esc(id) + "@" + s.n + '"><div class="row" style="justify-content:space-between"><h3>' + (i + 1) + ". " + esc(b.title) + "</h3><span class=\"row\">" + (isRev(e) ? '<span class="chip rev">🔁 복습</span>' : "") + tags(b) + "</span></div><div class=\"small\">" + esc(b.sub || "") + "</div></a>";
+    return '<a class="card' + (isRev(e) ? " rev" : "") + '" href="#b-' + esc(id) + "@" + s.n + '"><div class="row" style="justify-content:space-between"><h3>' + (i + 1) + ". " + (b.required === false ? '<span class="class-priority">선택 활동</span>' : "") + esc(b.title) + "</h3><span class=\"row\">" + (isRev(e) ? '<span class="chip rev">🔁 복습</span>' : "") + tags(b) + "</span></div><div class=\"small\">" + esc(b.sub || "") + "</div></a>";
   }).join("") + "</div>";
   let teach = "";
-  if (S.owner) {
+  if (false) { // 강사 문항은 오늘 수업의 비공개 메모에서만 표시
     const qa = [];
     s.blocks.map(bid).filter(Boolean).forEach((id) => ((S.notes[id] && S.notes[id].qa) || []).forEach((q) => qa.push(q)));
     teach = '<div class="note sec"><h3>선생님 · 퀴즈앤 문항 ' + qa.length + "개</h3>" + (qa.length ? '<ol>' + qa.map((q) => "<li>" + esc(q.q) + " <span class=\"small\">(" + esc(q.o.join(" / ")) + " → " + esc(q.o[q.a]) + ")</span></li>").join("") + '</ol><button class="btn sm" data-copyqa="' + s.n + '">문항 복사</button>' : "<p>이 차시 블록에는 아직 퀴즈앤 문항이 없어요.</p>") + "</div>";
@@ -215,6 +215,11 @@ function tags(b) {
   return (b.tags || []).map((t) => '<span class="chip ' + (t === "틀1" ? "f1" : t === "틀2" ? "f2" : "") + '">' + esc(t === "틀1" ? "틀 1 닿으면" : t === "틀2" ? "틀 2 반복" : t) + "</span>").join("") + (statusOf(b.id) !== "done" ? '<span class="chip draft">제작 중</span>' : "");
 }
 
+function studentGoals(b) {
+  return '<section class="student-success"><h2>오늘은 여기까지 하면 성공!</h2><p>' + esc(b.levels.min) + '</p>' +
+    '<details class="student-extra"><summary>도움받아 시작하기</summary><ol>' + (b.starterSteps || ['따라 하기의 첫 단계부터 시작해요.', '코드가 있으면 [코드 복사]로 가져와요. 넣는 곳을 먼저 확인해요.', '한 번에 하나만 바꾸고 Play로 확인해요.']).map(x => '<li>'+esc(x)+'</li>').join('') + '</ol></details>' +
+    '<details class="student-extra"><summary>이미 해 봤다면 · 추가 미션</summary><p>'+esc(b.levels.chal)+'</p><ol>'+(b.missions?.chal || ['바꿀 것 하나를 고르고 결과를 예상해요.','실행해 보고 내 작품에 맞는 값을 찾아요.']).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></details></section>';
+}
 /* ---------- 화면: 블록 ---------- */
 function renderBlock(id, sn) {
   const b = S.blocks[id];
@@ -224,25 +229,29 @@ function renderBlock(id, sn) {
     return '<main class="wrap"><div class="crumb"><a href="#home">스테이지</a></div>' + (s && statusOf(id) === "done" ? lockBox(s) : '<div class="locked-box">' + LOCK + "<h2>준비 중이에요</h2></div>") + "</main>";
   }
   const basicDone = LS.get("dm1:basic", []).indexOf(id) >= 0;
-  const free = b.project === "tower" || LS.get("dm1:checked", []).indexOf(id) >= 0;
+  const free = true; // 시작용 코드는 검사 전에도 복사할 수 있어요.
   let h = '<main class="wrap"><div class="crumb"><a href="#home">스테이지</a><span>›</span>' + (s ? '<a href="#s-' + s.n + '">' + s.n + "차시 " + esc(s.title) + "</a>" : "") + "</div>";
   h += '<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h1>' + esc(b.title) + '</h1><p class="small" style="margin:6px 0 0">' + esc(b.sub || "") + '</p></div><div class="row">' + tags(b) + (b.steps ? '<button class="btn ghost sm" data-big="' + esc(id) + '">크게 보기</button>' : "") + "</div></div>";
-  if (S.owner) h += '<p class="small">선생님 계정이라 잠금 없이 보여요. 학생에게는 주문을 넣어야 열려요.</p><div id="tnote" class="sec"></div>';
+  if (S.owner) h += '<p class="small">선생님 계정으로 확인 중이에요. <a href="?student=1#home" target="_blank" rel="noopener">실제 학생 화면 열기</a></p>';
   if (b.from && b.from.length) h += '<p class="small from">처음 배운 곳 · ' + b.from.filter((f) => S.blocks[f]).map((f) => { const fs = sessionOfBlock(f); return '<a href="#b-' + esc(f) + '">' + (fs ? fs.n + "차시 " : "") + esc(S.blocks[f].title) + "</a>"; }).join(" · ") + "</p>";
   if (b.goal) h += '<p class="goal-line">' + esc(b.goal) + "</p>";
+  if (b.levels) h += studentGoals(b);
   if (b.english) h += '<div class="eng-note sec"><b>오늘 치는 영어</b><span>' + esc(b.english) + "</span></div>";
   const stepsHTML = b.steps ? '<ol class="steps">' + b.steps.map((st) => "<li><div><b>" + esc(st.t) + "</b>" + esc(st.d || "") + "</div></li>").join("") + "</ol>" : "";
   if (b.build) {
     h += '<div class="zone sec"><div class="z-demo"><div data-build="' + esc(id) + '"></div></div><div class="z-info"><h2>따라 하기</h2><p class="small" style="margin:-4px 0 10px">그림을 보며 한 단계씩! 단계를 눌러도 돼요.</p>' + stepsHTML.replace(/<li>/g, (m, o) => m) + "</div></div>";
     if (b.demo) h += '<div class="card sec"><h2>직접 해 보기</h2><div data-demo="' + esc(b.demo) + '"></div></div>';
   } else if (b.demo) h += '<div class="zone sec"><div class="z-demo"><div data-demo="' + esc(b.demo) + '"></div></div><div class="z-info"><h2>따라 하기</h2>' + stepsHTML + "</div></div>";
-  else if (b.steps) h += '<div class="sec"><h2>따라 하기</h2>' + stepsHTML + "</div>";
+  else if (b.steps) {
+    const core = b.coreSteps || b.steps.length;
+    const renderSteps = (a, offset) => '<ol class="steps" start="' + (offset + 1) + '">' + a.map(st => '<li><div><b>' + esc(st.t) + '</b>' + esc(st.d || '') + '</div></li>').join('') + '</ol>';
+    h += '<div class="sec"><h2>따라 하기 · 먼저 여기까지</h2>' + renderSteps(b.steps.slice(0, core), 0) + '</div>';
+    if (core < b.steps.length) h += '<details class="student-extra"><summary>성공했다면 · 더 해 보기</summary>' + renderSteps(b.steps.slice(core), core) + '</details>';
+  }
   if (b.codes) h += '<div class="sec"><h2>오늘의 코드</h2><p class="small" style="margin-top:-6px">▶ 실행을 누르면 한 줄씩 읽으며 오른쪽 무대에서 움직여요. 주황 숫자를 눌러 바꿔 보세요!</p>' +
     b.codes.map((c, i) => '<div class="sec" style="margin-top:16px"><div class="codehead"><h3>' + esc(c.name) + "</h3><small>넣는 곳: " + esc(c.where) + '</small></div><div class="simbox" data-sim="' + esc(id) + ":" + i + '"></div>' +
       '<div class="row" style="margin-top:10px"><button class="btn sm" data-copy="' + esc(id) + ":" + i + '" ' + (free ? "" : "disabled") + ">" + (free ? "코드 복사" : "검사기를 한 번 돌리면 복사가 열려요") + "</button></div></div>").join("") +
     '<div class="card sec"><h3>내 코드 검사하기</h3><p class="small" style="margin-top:0">스튜디오에 쓴 코드를 복사해서 붙여 넣어요. 숫자는 마음대로 바꿔도 돼요.</p><textarea id="ta" spellcheck="false" aria-label="검사할 코드"></textarea><div class="row" style="margin-top:10px">' + (window.DMCoach ? window.DMCoach.RUN2(id) : '<button class="btn" data-run="' + esc(id) + '">검사하기</button>') + '</div><ul class="res" id="res"></ul><div id="want" class="sec" hidden></div><div id="cmp" class="sec" hidden></div><div id="mysim" class="simbox" hidden></div></div></div>';
-  if (b.levels) h += '<div class="sec"><h2>오늘의 목표</h2><div class="levels"><div class="lv min"><b>최소 도착점</b><span>' + esc(b.levels.min) + '</span></div><div class="lv basic"><b>기본</b><span>' + esc(b.levels.basic) + '</span></div><div class="lv chal ' + (basicDone ? "" : "locked") + '"><b>도전</b><span>' + esc(b.levels.chal) + "</span></div></div>" +
-    (basicDone ? '<p class="small">도전이 열렸어요!</p>' : '<div class="row" style="margin-top:10px"><button class="btn sm" data-basic="' + esc(id) + '">기본 성공했어요</button><span class="small">누르면 도전이 열려요</span></div>') + "</div>";
   if (b.settings) h += '<div class="sec"><h3>설정 한눈에</h3><table><tbody>' + b.settings.map((r) => "<tr><th>" + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>").join("") + "</tbody></table></div>";
   if (b.rules) h += '<div class="sec"><h3>숫자 규칙</h3><table><tbody>' + b.rules.map((r) => "<tr><th>" + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>").join("") + "</tbody></table></div>";
   if (b.tips) h += '<div class="sec"><h3>TIP</h3><ul class="tips">' + b.tips.map((t) => "<li>" + esc(t) + "</li>").join("") + "</ul></div>";
@@ -335,12 +344,12 @@ function warnings() {
   return out;
 }
 function renderTeacher() {
-  if (!S.owner) return '<main class="wrap"><h1>선생님 모드</h1><p>GitHub의 교사용 비공개 저장소에 연결해요. 토큰은 이 화면에서만 쓰고 저장하지 않아요.</p><form id="admin-login" class="card sec" style="max-width:620px"><label for="gh-token">교사용 GitHub 토큰</label><input id="gh-token" name="token" type="password" autocomplete="off" required style="display:block;width:100%;margin:8px 0 14px"><button class="btn">연결하기</button><p id="login-msg" class="msg" role="status"></p></form></main>';
+  if (!S.owner) return '<main class="wrap"><h1>교육과정 편집·비공개 메모 연결</h1><p><a href="#teacher">오늘 수업으로 돌아가기</a></p><p>GitHub의 교사용 비공개 저장소에 연결해요. 토큰은 이 화면에서만 쓰고 저장하지 않아요.</p><form id="admin-login" class="card sec" style="max-width:620px"><label for="gh-token">교사용 GitHub 토큰</label><input id="gh-token" name="token" type="password" autocomplete="off" required style="display:block;width:100%;margin:8px 0 14px"><button class="btn">연결하기</button><p id="login-msg" class="msg" role="status"></p></form></main>';
   if (!S.draft) return '<main class="wrap"><h1>선생님 모드</h1><p>불러오는 중…</p></main>';
   const v = edVenue(), st = S.draft.status;
   const stOf = (id) => st[id] || S.blocks[id].status;
   const ws = warnings();
-  let h = '<main class="wrap"><div class="row" style="justify-content:space-between"><h1>선생님 모드</h1><label class="row small"><input type="checkbox" id="pv" ' + (S.preview ? "checked" : "") + ' style="width:22px;height:22px"> 학생 화면에서 모두 열어 보기 (제작 중 포함)</label></div>' +
+  let h = '<main class="wrap"><div class="row" style="justify-content:space-between"><h1>교육과정 편집</h1><a class="btn" href="#teacher">오늘 수업으로</a><label class="row small"><input type="checkbox" id="pv" ' + (S.preview ? "checked" : "") + ' style="width:22px;height:22px"> 자료 검토용 전체 열기 (학생 미리보기 아님)</label></div>' +
     '<p class="small">차시마다 수업 순서대로 위에서 아래로 놓여요. <b>↑ ↓</b> 순서 바꾸기 · <b>[차시 옮기기]</b> 다른 차시로 보내기 · <b>[+ 여기에 넣기]</b> 줄 사이에 블록, 지난 차시 복습, 직접 쓴 활동 넣기. 끌어다 놓아도 돼요. [초안 저장]은 선생님만 볼 수 있고, [학생 화면에 게시]를 눌러야 아이들에게 반영돼요.</p>' +
     '<p class="small"><a class="btn ghost sm" href="https://chatgpt.com/space/page_f400cb45e494819199f5bd523d589566" target="_blank" rel="noopener">GPT 스크립트 도우미 (선생님용) ↗</a> 학생 화면에는 보이지 않아요.</p>' +
     '<div class="row sec" style="margin-top:12px">' + S.draft.venues.map((x) => '<button class="btn sm ' + (x.id === v.id ? "" : "ghost") + '" data-ev="' + esc(x.id) + '">' + esc(x.name) + "</button>").join("") +
@@ -368,7 +377,7 @@ function cardPanel(v) {
       ses.map((x) => '<option value="' + x.n + '"' + (st.s === x.n ? " selected" : "") + ">" + x.n + "차시" + (home === x.n ? " (배우는 날)" : "") + "</option>").join("") + "</select>" +
       '<span class="seg"><button class="tg' + (st.on === "open" ? " on" : "") + '" data-co="' + esc(c.id) + '|open">열림</button><button class="tg' + (st.on !== "open" ? " on off" : "") + '" data-co="' + esc(c.id) + '|off">닫힘</button></span></div>';
   };
-  return '<section class="card sec cpanel"><h2>마법 카드 — 어느 차시에 열까?</h2><p class="small">카드는 모두 <b>닫힘</b>으로 시작해요. 수업 전날 그 차시 카드를 <b>열림</b>으로 바꾸고 [초안 저장]을 누르면, 아이들이 그 차시 주문을 넣을 때 한꺼번에 보여요. 카드를 다른 차시로 옮기려면 차시를 바꿔요.</p>' +
+  return '<section class="card sec cpanel"><h2>마법 카드 — 어느 차시에 열까?</h2><p class="small">카드는 모두 <b>닫힘</b>으로 시작해요. 수업 전날 그 차시 카드를 <b>열림</b>으로 바꾸고 [초안 저장] 후 [학생 화면에 게시]를 누르면, 아이들이 그 차시 주문을 넣을 때 한꺼번에 보여요. 카드를 다른 차시로 옮기려면 차시를 바꿔요.</p>' +
     keys.map((k) => {
       const list = groups[k], n = list.filter((c) => cardState(v, c.id).on === "open").length, s = ses.find((x) => x.n === k);
       return '<div class="cgrp"><div class="cgh"><b>' + (k === "x" ? "차시 없음" : k + "차시" + (s ? " · " + esc(s.title) : "")) + '</b><span class="small">열림 ' + n + " / " + list.length + "</span>" +
@@ -479,6 +488,7 @@ function bigClose() { BIG = null; $("#big").hidden = true; }
 
 /* ---------- 라우터 ---------- */
 function route() {
+  if (window.DMClassroom) DMClassroom.dispose();
   const h = (location.hash || "#home").slice(1);
   let html;
   if (h === "home" || h === "") html = renderHome();
@@ -488,11 +498,15 @@ function route() {
   else if (h === "check") html = renderCheck();
   else if (h === "help") { location.replace("#check"); return; }
   else if (h === "read") html = renderHelp();
-  else if (h === "teacher") html = renderTeacher();
+  else if (h === "teacher") html = '<main id="classroom"></main>';
+  else if (h === "teacher-edit") html = renderTeacher();
+  else if (h.startsWith('screen/')) html = '<main id="class-screen"></main>';
   else html = notFound();
   $("#app").innerHTML = html;
+  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue }); return; }
+  if (h.startsWith('screen/')) { DMClassroom.screen($('#class-screen'),h.slice(7)); return; }
   $$(".topnav [data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === h));
-  if (h.indexOf("b-") === 0 && S.owner) drawNote(h.slice(2).split("@")[0]);
+  // 비공개 메모는 강사 수업 도구에만 표시한다.
   mountSims();
   mountBuilds();
   if (window.DMCoach) window.DMCoach.mount({ pool: coachPool, copy: copyText });
@@ -685,6 +699,7 @@ document.addEventListener("drop", (e) => {
   moveBlock(DRAG.id, DRAG.from, DRAG.i, to, before ? +before.dataset.i : (sl ? +sl.dataset.slot.split("|")[1] : null));
   DRAG = null;
 });
+window.addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue=''; } });
 window.addEventListener("hashchange", () => { bigClose(); route(); window.scrollTo(0, 0); });
 
 /* ---------- 시작 ---------- */
@@ -709,6 +724,7 @@ async function start() {
     return;
   }
   try {
+    if (new URLSearchParams(location.search).has("student")) return;
     if (window.claude && typeof window.claude.use === "function") {
       const user = await window.claude.use("user");
       S.owner = user ? !!(await user.isOwner()) : false;

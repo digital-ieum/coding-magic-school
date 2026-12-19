@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const CH = '<div class="char"><i class="hd"></i><i class="bd"></i><i class="lg"></i></div>';
-  const loop = (fn) => { let last = 0, alive = true; const f = (t) => { if (!alive) return; const dt = Math.min((t - (last || t)) / 1000, 0.05); last = t; fn(dt); requestAnimationFrame(f); }; requestAnimationFrame(f); return () => (alive = false); };
+  const loop = (el, fn) => { let last = 0, alive = true; const f = (t) => { if (!alive || !el.isConnected) return; const dt = Math.min((t - (last || t)) / 1000, 0.05); last = t; fn(dt); requestAnimationFrame(f); }; requestAnimationFrame(f); return () => (alive = false); };
   const D = {};
 
   /* 2차시 · 발판 4종류 — 투명도와 통과를 직접 바꾸고 건너 보기 */
@@ -22,7 +22,7 @@
       });
     }
     let x = 5, y = 0, st = "idle";
-    loop((dt) => {
+    loop(el, (dt) => {
       if (st === "walk") {
         x += 14 * dt;
         const i = Math.floor((x - 12) / 20);
@@ -76,7 +76,7 @@
       '<div class="demo-ctl"><span class="small" data-msg>빨강 칸 숫자를 바꿔 봐요. −를 붙이면?</span></div>';
     const V = [20, 0, 0], ch = el.querySelector(".char"), ar = el.querySelector(".arrows"), msg = el.querySelector("[data-msg]"), bang = el.querySelector(".bang");
     let x = 30, y = 0, vy = 0, z = 1, off = 0;
-    loop((dt) => {
+    loop(el, (dt) => {
       x += V[0] * 0.45 * dt;
       off += V[0] * dt * 3;
       ar.style.backgroundPosition = off + "px 0";

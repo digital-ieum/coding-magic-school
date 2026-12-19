@@ -201,6 +201,7 @@
     /* ----- 아바타 움직임 ----- */
     function respawn() { S.x = S.F.lift ? 50 : 8; S.dir = 1; S.y = 0; S.state = S.F.lift ? "ride" : "walk"; S.hp = 100; S.scale = 1; S.head = 1; S.height = 1; S.speed = /WalkSpeed/.test(code) ? 16 : S.speed; S.inPlate = false; meterPaint(); }
     function step(t) {
+      if (!el.isConnected) { run++; playing=false; raf=0; return; }
       const dt = Math.min((t - (last || t)) / 1000, 0.05); last = t;
       if (playing) {
         if (S.state === "walk" && (P.frame !== 1 || S.walking)) {
@@ -328,6 +329,7 @@
     }
     function stop() {
       run++; playing = false; busy = false;
+      if (raf) { cancelAnimationFrame(raf); raf=0; }
       $('[data-a="play"]').textContent = "▶ 실행"; $('[data-a="play"]').classList.add("go");
       light(-1);
     }

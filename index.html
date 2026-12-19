@@ -485,6 +485,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .cpanel .crow.is-open{box-shadow:inset 4px 0 0 var(--ok)}
 .cpanel .tg.on.off{background:#3a2f22;color:var(--num);border-color:#6b4a22}
 </style>
+<link rel="stylesheet" href="classroom.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -497,7 +498,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <select id="venue" class="pill"></select>
   <a class="pill" href="#cards" data-nav="cards">마법 카드</a>
   <a class="pill" href="#check" data-nav="check">검사기</a>
-  <a class="pill" href="#teacher" id="tbtn" data-nav="teacher" hidden>선생님</a>
+  <a class="pill" href="#teacher" id="tbtn" data-nav="teacher">선생님</a>
  </nav>
 </div></header>
 <div id="app" aria-live="polite"></div>
@@ -509,6 +510,8 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <script src="build.js"></script>
 <script src="coach.js"></script>
 <script src="github-admin.js"></script>
+<script src="classroom-model.js"></script>
+<script src="classroom.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
