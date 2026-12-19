@@ -1,0 +1,318 @@
+{
+ "version": "2026-12-04 v1.2",
+ "status": {},
+ "venues": [
+  {
+   "id": "public",
+   "name": "공공도서관",
+   "note": "",
+   "sessions": [
+    {
+     "n": 1,
+     "project": "jump",
+     "title": "스튜디오 첫걸음",
+     "date": null,
+     "blocks": [
+      "j1-start",
+      "j1-camera",
+      "j1-tools",
+      "j1-stairs"
+     ],
+     "spellHash": "bf1284f3ac41c629a14cb7f6e0a15367f732c49eb83cfcb66c321606697a0fc7"
+    },
+    {
+     "n": 2,
+     "project": "jump",
+     "title": "유리 징검다리",
+     "date": null,
+     "blocks": [
+      "j2-see",
+      "j2-bridge",
+      "j2-secret"
+     ],
+     "spellHash": "8b17a64e97489af92dc7b41a71049e1eced3c647e53017ca6aa3f4020eb9c290"
+    },
+    {
+     "n": 3,
+     "project": "jump",
+     "title": "씽씽 컨베이어",
+     "date": null,
+     "blocks": [
+      "j3-belt",
+      "j3-cargo",
+      "j3-course"
+     ],
+     "spellHash": "52e98fd26df12056710bd2729771db6a8e18f1fc610acc8535f3da42c88dffb6"
+    },
+    {
+     "n": 4,
+     "project": "jump",
+     "title": "하늘로 올라가는 길",
+     "date": null,
+     "blocks": [
+      "j4-pillar",
+      "j4-truss",
+      "j4-hole",
+      "j4-fx"
+     ],
+     "spellHash": "a5d337d854319758de52964b305027be809aeef7640a1b85b5d110bc567abc39"
+    },
+    {
+     "n": 5,
+     "project": "jump",
+     "title": "사라지는 징검다리",
+     "date": null,
+     "blocks": [
+      "j5-first",
+      "j5-loop",
+      "j5-stones"
+     ],
+     "spellHash": "30a5b311f47bb2ac128a67d72c3e0fa7e1989286d76b3d2f3bb999f7c4703520"
+    },
+    {
+     "n": 6,
+     "project": "jump",
+     "title": "닿으면 변하는 발판",
+     "date": null,
+     "blocks": [
+      "j6-speed",
+      "j6-grow",
+      "j6-kill"
+     ],
+     "spellHash": "891b9e2047af945b11582a2127903337439f108fd7f646081ec5ce3c8ae2e40a"
+    },
+    {
+     "n": 7,
+     "project": "escape",
+     "title": "비밀번호 방",
+     "date": null,
+     "blocks": [
+      "e7-map",
+      "e7-code",
+      "e7-quiz"
+     ],
+     "spellHash": "f185a7b62d21778902ab92a199b85604a722aa7ae3f4dc764dd617fe39a25379"
+    },
+    {
+     "n": 8,
+     "project": "escape",
+     "title": "숫자 발판과 열쇠 문",
+     "date": null,
+     "blocks": [
+      "e8-numbers",
+      "e8-door",
+      "e8-key"
+     ],
+     "spellHash": "1063ec58dc1ba97de9a21a98b7f8ee099ee4b4e84e6f6627ade6eb9368fa045e"
+    },
+    {
+     "n": 9,
+     "project": "escape",
+     "title": "힌트 방과 탈출",
+     "date": null,
+     "blocks": [
+      "e9-hint",
+      "e9-finish"
+     ],
+     "spellHash": "a240326db0470f9d0803ef00c858d267fec8f09d84973fb71e7ae5f27037e691"
+    },
+    {
+     "n": 10,
+     "project": "tower",
+     "title": "타워 바닥 다지기",
+     "date": null,
+     "blocks": [
+      "t-terrain",
+      "t-walls"
+     ],
+     "spellHash": "bce6e799359f10d6eea1a0637e096654783f1f8037d5e9a8ad65013a4a7665b7"
+    },
+    {
+     "n": 11,
+     "project": "tower",
+     "title": "배운 마법으로 타워 완성",
+     "date": null,
+     "blocks": [
+      "t-frames",
+      "t-physics",
+      "t-stairs",
+      "t-conveyor",
+      "t-ghost",
+      "t-hole",
+      "t-narrow",
+      "t-hinge",
+      "t-portal"
+     ],
+     "spellHash": "369e2127e3412606cca4956dd3b4af38dfd11fabcab7a5ca0a6712a352e30e34"
+    },
+    {
+     "n": 12,
+     "project": "tower",
+     "title": "엘리베이터와 꼭대기",
+     "date": null,
+     "blocks": [
+      "t-elevator",
+      "t-finish"
+     ],
+     "spellHash": "232f946e286dcc931bd2de34179584bf8da27f61baeb08457e117bd980879fa2"
+    }
+   ]
+  },
+  {
+   "id": "city",
+   "name": "시립도서관",
+   "note": "수업이 정해지면 채워요",
+   "sessions": [
+    {
+     "n": 1,
+     "project": "jump",
+     "title": "스튜디오 첫걸음",
+     "date": null,
+     "blocks": [
+      "j1-start",
+      "j1-camera",
+      "j1-tools",
+      "j1-stairs"
+     ],
+     "spellHash": "bf1284f3ac41c629a14cb7f6e0a15367f732c49eb83cfcb66c321606697a0fc7"
+    },
+    {
+     "n": 2,
+     "project": "jump",
+     "title": "유리 징검다리",
+     "date": null,
+     "blocks": [
+      "j2-see",
+      "j2-bridge",
+      "j2-secret"
+     ],
+     "spellHash": "8b17a64e97489af92dc7b41a71049e1eced3c647e53017ca6aa3f4020eb9c290"
+    },
+    {
+     "n": 3,
+     "project": "jump",
+     "title": "씽씽 컨베이어",
+     "date": null,
+     "blocks": [
+      "j3-belt",
+      "j3-cargo",
+      "j3-course"
+     ],
+     "spellHash": "52e98fd26df12056710bd2729771db6a8e18f1fc610acc8535f3da42c88dffb6"
+    },
+    {
+     "n": 4,
+     "project": "jump",
+     "title": "하늘로 올라가는 길",
+     "date": null,
+     "blocks": [
+      "j4-pillar",
+      "j4-truss",
+      "j4-hole",
+      "j4-fx"
+     ],
+     "spellHash": "a5d337d854319758de52964b305027be809aeef7640a1b85b5d110bc567abc39"
+    },
+    {
+     "n": 5,
+     "project": "jump",
+     "title": "사라지는 징검다리",
+     "date": null,
+     "blocks": [
+      "j5-first",
+      "j5-loop",
+      "j5-stones"
+     ],
+     "spellHash": "30a5b311f47bb2ac128a67d72c3e0fa7e1989286d76b3d2f3bb999f7c4703520"
+    },
+    {
+     "n": 6,
+     "project": "jump",
+     "title": "닿으면 변하는 발판",
+     "date": null,
+     "blocks": [
+      "j6-speed",
+      "j6-grow",
+      "j6-kill"
+     ],
+     "spellHash": "891b9e2047af945b11582a2127903337439f108fd7f646081ec5ce3c8ae2e40a"
+    },
+    {
+     "n": 7,
+     "project": "escape",
+     "title": "비밀번호 방",
+     "date": null,
+     "blocks": [
+      "e7-map",
+      "e7-code",
+      "e7-quiz"
+     ],
+     "spellHash": "f185a7b62d21778902ab92a199b85604a722aa7ae3f4dc764dd617fe39a25379"
+    },
+    {
+     "n": 8,
+     "project": "escape",
+     "title": "숫자 발판과 열쇠 문",
+     "date": null,
+     "blocks": [
+      "e8-numbers",
+      "e8-door",
+      "e8-key"
+     ],
+     "spellHash": "1063ec58dc1ba97de9a21a98b7f8ee099ee4b4e84e6f6627ade6eb9368fa045e"
+    },
+    {
+     "n": 9,
+     "project": "escape",
+     "title": "힌트 방과 탈출",
+     "date": null,
+     "blocks": [
+      "e9-hint",
+      "e9-finish"
+     ],
+     "spellHash": "a240326db0470f9d0803ef00c858d267fec8f09d84973fb71e7ae5f27037e691"
+    },
+    {
+     "n": 10,
+     "project": "tower",
+     "title": "타워 바닥 다지기",
+     "date": null,
+     "blocks": [
+      "t-terrain",
+      "t-walls"
+     ],
+     "spellHash": "bce6e799359f10d6eea1a0637e096654783f1f8037d5e9a8ad65013a4a7665b7"
+    },
+    {
+     "n": 11,
+     "project": "tower",
+     "title": "배운 마법으로 타워 완성",
+     "date": null,
+     "blocks": [
+      "t-frames",
+      "t-physics",
+      "t-stairs",
+      "t-conveyor",
+      "t-ghost",
+      "t-hole",
+      "t-narrow",
+      "t-hinge",
+      "t-portal"
+     ],
+     "spellHash": "369e2127e3412606cca4956dd3b4af38dfd11fabcab7a5ca0a6712a352e30e34"
+    },
+    {
+     "n": 12,
+     "project": "tower",
+     "title": "엘리베이터와 꼭대기",
+     "date": null,
+     "blocks": [
+      "t-elevator",
+      "t-finish"
+     ],
+     "spellHash": "232f946e286dcc931bd2de34179584bf8da27f61baeb08457e117bd980879fa2"
+    }
+   ]
+  }
+ ]
+}
