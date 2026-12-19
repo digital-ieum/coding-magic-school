@@ -72,14 +72,19 @@
         {
           "n": 6,
           "project": "jump",
-          "title": "닿으면 변하는 발판",
+          "title": "체력을 바꾸는 두 발판",
           "date": null,
           "blocks": [
+            "j6-kill",
+            "j6-damage",
+            "j6-compare",
             "j6-speed",
             "j6-grow",
-            "j6-kill"
+            "j6-hero",
+            "j6-repeat"
           ],
-          "spellHash": "891b9e2047af945b11582a2127903337439f108fd7f646081ec5ce3c8ae2e40a"
+          "spellHash": "891b9e2047af945b11582a2127903337439f108fd7f646081ec5ce3c8ae2e40a",
+          "lesson6Revision": 2
         },
         {
           "n": 7,
@@ -228,14 +233,19 @@
         {
           "n": 6,
           "project": "jump",
-          "title": "닿으면 변하는 발판",
+          "title": "체력을 바꾸는 두 발판",
           "date": null,
           "blocks": [
+            "j6-kill",
+            "j6-damage",
+            "j6-compare",
             "j6-speed",
             "j6-grow",
-            "j6-kill"
+            "j6-hero",
+            "j6-repeat"
           ],
-          "spellHash": "891b9e2047af945b11582a2127903337439f108fd7f646081ec5ce3c8ae2e40a"
+          "spellHash": "891b9e2047af945b11582a2127903337439f108fd7f646081ec5ce3c8ae2e40a",
+          "lesson6Revision": 2
         },
         {
           "n": 7,
