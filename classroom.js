@@ -6,6 +6,10 @@
   const levels = {min:'도움받아 시작',basic:'혼자 해 보기',chal:'새롭게 도전'};
   let ctx, host, venue, session, items = [], selected = 0, currentKey = '', channel, popup, screenPayload, screenChannel;
   let view = freshView(), cleanups = [], projected = false, originalSignature = '';
+  let parked=[],history=[],busy=false,message='',drag=null,suppressClick=false;
+  const buffers={};
+  function stash(){if(!session)return;const value={base:originalSignature,blocks:M.entries(items),parked:M.entries(parked)};buffers[currentKey]=value;try{sessionStorage.setItem('dm-class-plan:'+currentKey,JSON.stringify(value));}catch{message='탭 보관을 사용할 수 없어요. 연결 후 초안을 저장해 주세요.';}}
+  function remember(){history.push({items:items.slice(),parked:parked.slice(),selected});if(history.length>40)history.shift();}
   const room = 'dm-class-' + Math.random().toString(36).slice(2);
   function freshView() { return {mode:'explain',step:0,code:0,question:0,reveal:false,level:'min',codes:{},compare:{}}; }
   const button = (text, action, value='', active=false) => '<button class="btn '+(active?'':'ghost')+'" data-class="'+action+'" data-value="'+esc(value)+'"'+(active?' aria-pressed="true"':'')+'>'+esc(text)+'</button>';
@@ -13,7 +17,7 @@
   function stopMedia() { cleanups.forEach(f=>f()); cleanups=[]; }
   function dispose() { stopMedia(); host=null; }
   function data() { const item=items[selected]; return item ? M.payload(item,view,session.n+'차시 · '+session.title) : null; }
-  function send() { const p=data(); if(p && channel) channel.postMessage({type:'show',payload:p}); }
+  function send() { const p=data(); if(channel) channel.postMessage(p?{type:'show',payload:p}:{type:'clear'}); }
   function connect() {
     if(channel || !window.BroadcastChannel) return;
     channel=new BroadcastChannel(room);
@@ -24,7 +28,12 @@
     if(!session) { items=[]; return; }
     currentKey=venue.id+':'+session.n;
     originalSignature=JSON.stringify(session.blocks);
-    items=M.queue(session,ctx.blocks); selected=0; view=freshView();
+    items=M.queue(session,ctx.blocks);parked=[];history=[]; selected=0; view=freshView();message='';
+    let saved=buffers[currentKey];try{saved=saved||JSON.parse(sessionStorage.getItem('dm-class-plan:'+currentKey)||'null');}catch{}
+    if(saved&&saved.base===originalSignature&&Array.isArray(saved.blocks)&&Array.isArray(saved.parked)){
+      items=M.queue({blocks:saved.blocks},ctx.blocks);parked=M.queue({blocks:saved.parked},ctx.blocks).map(it=>({...it,key:'parked-'+it.key}));
+      if(JSON.stringify(saved.blocks)!==originalSignature)message='이 탭에서 편집하던 순서를 복구했어요. 아직 초안 저장·게시 전이에요.';
+    }else if(saved)message='저장된 교육과정이 바뀌어 최신 순서를 불러왔어요. 이전 탭 편집은 자동으로 덮어쓰지 않았어요.';
   }
   function mount(el, context) {
     ctx=context; host=el; connect();
@@ -95,16 +104,26 @@
     const p=data(),b=p?.block,vs=ctx.draft?.venues||ctx.curriculum.venues;
     host.innerHTML='<section class="class-console"><div class="class-heading"><div><p class="class-kicker">민영쌤의 수업 도구</p><h1>오늘 수업</h1><p>설명, 시범, 복습, 미션을 필요한 순간에 골라 보여 주세요.</p></div><a class="btn ghost" href="#teacher-edit">교육과정 편집·저장</a></div>'+
       '<div class="class-toolbar"><label>장소 <select data-class-select="venue">'+vs.map(v=>'<option value="'+esc(v.id)+'"'+(v.id===venue.id?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></label><label>오늘 차시 <select data-class-select="session">'+venue.sessions.map(s=>'<option value="'+s.n+'"'+(s.n===session?.n?' selected':'')+'>'+s.n+'차시 · '+esc(s.title)+'</option>').join('')+'</select></label>'+button('이 화면 크게 보여주기','project')+button('학생용 창 열기','window')+'<a class="btn ghost" href="?student=1#home" target="_blank" rel="noopener">실제 학생 화면 확인</a></div>'+
-      '<p class="small">수업 중 선택·순서 변경은 지금 진행에만 적용돼요. 학생용 창은 같은 PC의 확장 화면에 옮겨 사용해요. 학생 PC에 자동 전송되는 기능은 아니에요.</p><p id="class-message" role="status"></p>'+
-      '<div class="class-layout"><aside class="class-queue"><h2>오늘의 순서</h2>'+items.map((it,i)=>'<div class="class-queue-row '+(i===selected?'selected':'')+'">'+button((i+1)+'. '+(it.review?'복습 · ':'')+it.block.title,'select',i,i===selected)+(it.block.required===false?'<small>'+esc(it.block.required===false?'선택 활동':'')+'</small>':'')+'<div>'+button('위로','up',i)+button('아래로','down',i)+'</div></div>').join('')+
-      '<label>지난 활동 다시 꺼내기<select data-class-select="review"><option value="">복습할 활동 선택</option>'+Object.values(ctx.blocks).filter(x=>x.status==='done').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label>'+button('원래 차시 구성으로','reset')+'</aside><div class="class-work"><div class="class-tabs" role="group" aria-label="수업 화면 종류">'+Object.entries(modes).map(([k,t])=>button(t,'mode',k,view.mode===k)).join('')+'</div>'+
+      '<p class="small">카드를 끌어 순서를 바꾸세요. 변경은 현재 탭에 보관되며, 초안 저장 후 학생 화면에 게시할 수 있어요. 게시하면 저장된 전체 교육과정이 반영돼요. 별도 학생 창은 같은 PC용이며 학생 PC에 자동 전송되지 않아요.</p><div class="class-savebar">'+button('한 단계 되돌리기','undo')+button('비공개 초안 저장','saveplan')+button('학생 화면에 게시','publishplan')+'<a class="btn ghost" href="#teacher-edit">GitHub 연결·교육과정 편집</a></div><p id="class-message" role="status">'+esc(message)+'</p>'+
+      '<div class="class-layout"><aside class="class-queue"><h2>오늘의 순서</h2><div class="class-drag-list">'+items.map((it,i)=>'<div data-plan-key="'+esc(it.key)+'" class="class-queue-row '+(i===selected?'selected':'')+'">'+button('⠿ '+(i+1)+'. '+(it.review?'복습 · ':'')+it.block.title,'select',i,i===selected)+(it.block.required===false?'<small>선택 활동</small>':'')+'<div>'+button('위로','up',i)+button('아래로','down',i)+button('오늘은 빼기','remove',i)+'</div></div>').join('')+'<div class="class-drop-end">여기에 놓으면 맨 뒤로</div></div>'+
+      '<details class="class-parked"><summary>오늘은 뺀 활동 ('+parked.length+')</summary>'+parked.map((it,i)=>'<p>'+esc(it.block.title)+button('다시 넣기','restore',i)+'</p>').join('')+'</details><label>다른 수업 활동 넣기<select data-class-select="add"><option value="">활동을 골라 넣기</option>'+Object.values(ctx.blocks).filter(x=>x.status==='done').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><label>지난 활동 복습으로 넣기<select data-class-select="review"><option value="">복습할 활동 선택</option>'+Object.values(ctx.blocks).filter(x=>x.status==='done').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><details><summary>직접 쓴 활동 넣기</summary><form id="class-note"><label>제목<input name="title" maxlength="120" required></label><label>학생에게 보여줄 설명<textarea name="description" maxlength="3000" required></textarea></label><button class="btn">활동 넣기</button></form></details>'+button('저장된 차시 구성으로','reset')+'</aside><div class="class-work"><div class="class-tabs" role="group" aria-label="수업 화면 종류">'+Object.entries(modes).map(([k,t])=>button(t,'mode',k,view.mode===k)).join('')+'</div>'+
       controls(b)+'<section class="class-stage" aria-label="아이들에게 보여줄 내용">'+stageHTML(p)+'</section>'+privateNotes(b)+'</div></div></section>';
-    host.onclick=handle;
+    host.onclick=e=>{if(suppressClick)return;handle(e);};
+    host.querySelectorAll('.class-savebar button,.class-toolbar select,.class-queue button,.class-queue select,.class-queue input,.class-queue textarea').forEach(el=>{if(busy)el.disabled=true;});
+    const undo=host.querySelector('[data-class="undo"]');if(undo)undo.disabled=busy||!history.length;
+    const publish=host.querySelector('[data-class="publishplan"]');if(publish)publish.disabled=busy||JSON.stringify(M.entries(items))!==originalSignature;
+    const list=host.querySelector('.class-drag-list');
+    list.onpointerdown=e=>{if(busy||e.button!==0||e.target.closest('.class-queue-row>div'))return;const row=e.target.closest('[data-plan-key]');if(row)drag={key:row.dataset.planKey,x:e.clientX,y:e.clientY,moved:false};};
+    list.onpointermove=e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){drag.moved=true;list.setPointerCapture(e.pointerId);}if(!drag.moved)return;e.preventDefault();list.querySelectorAll('.dragover').forEach(x=>x.classList.remove('dragover'));document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-plan-key],.class-drop-end')?.classList.add('dragover');};
+    list.onpointerup=e=>{if(!drag)return;const d=drag;drag=null;const to=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-plan-key],.class-drop-end');if(d.moved){suppressClick=true;setTimeout(()=>suppressClick=false,0);if(to&&to.dataset.planKey!==d.key){remember();const active=items[selected];items=M.move(items,d.key,to.dataset.planKey);selected=items.indexOf(active);message='드래그로 순서를 바꿨어요. 초안을 저장하면 다음 수업에도 사용할 수 있어요.';stash();draw();send();}}list.querySelectorAll('.dragover').forEach(x=>x.classList.remove('dragover'));};
+    list.onpointercancel=()=>{drag=null;list.querySelectorAll('.dragover').forEach(x=>x.classList.remove('dragover'));};
+    host.querySelector('#class-note').onsubmit=e=>{e.preventDefault();e.stopPropagation();if(busy)return;const f=e.target,t=f.elements.title.value.trim(),d=f.elements.description.value.trim();if(!t)return;remember();items.push({key:'custom-'+Date.now(),block:{id:'note-'+Date.now(),title:t,goal:d,steps:[]},review:false});selected=items.length-1;view=freshView();stash();draw();send();};
     host.onchange=e=>{
       const type=e.target.dataset.classSelect;
-      if(type==='venue'){venue=vs.find(v=>v.id===e.target.value);setSession(venue.sessions[0]?.n);}
-      else if(type==='session')setSession(e.target.value);
-      else if(type==='review' && e.target.value){const block=ctx.blocks[e.target.value];items.splice(selected+1,0,{key:'review-'+Date.now(),block:M.publicBlock(block),review:true});selected++;view=freshView();view.mode='review';}
+      if(busy)return;
+      if(type==='venue'){stash();venue=vs.find(v=>v.id===e.target.value);setSession(venue.sessions[0]?.n);}
+      else if(type==='session'){stash();setSession(e.target.value);}
+      else if((type==='review'||type==='add') && e.target.value){remember();const block=ctx.blocks[e.target.value];const at=items.length?selected+1:0;items.splice(at,0,{key:'added-'+Date.now(),block:M.publicBlock(block),review:type==='review'});selected=at;view=freshView();if(type==='review')view.mode='review';message='활동을 넣었어요. 순서를 확인한 뒤 초안을 저장해 주세요.';stash();}
       else return;
       draw();send();
     };
@@ -126,9 +145,20 @@
     if(view.mode==='mission')s=Object.entries(levels).map(([k,t])=>button(t,'level',k,view.level===k)).join('');
     return '<div class="class-controls">'+s+'</div>';
   }
-  function handle(e) {
+  async function handle(e) {
     const target=e.target.closest('[data-class]');if(!target)return;
     const a=target.dataset.class,v=target.dataset.value;
+    if(busy)return;
+    if(a==='saveplan'||a==='publishplan'){
+      if(!ctx.owner){stash();message='편집한 순서는 이 탭에 보관했어요. GitHub 연결·교육과정 편집에서 연결한 뒤 오늘 수업으로 돌아와 주세요.';draw();return;}
+      busy=true;message=a==='saveplan'?'비공개 초안 저장 중…':'학생용 교육과정 게시 중…';draw();
+      try{
+        if(a==='saveplan'){
+          const result=await ctx.savePlan(venue.id,session.n,M.entries(items),originalSignature);
+          ctx.draft=result.draft;venue=result.draft.venues.find(v=>v.id===venue.id);session=venue.sessions.find(s=>s.n===session.n);originalSignature=JSON.stringify(session.blocks);history=[];stash();message='비공개 초안을 저장했어요. 학생 화면에는 아직 게시하지 않았어요.';
+        }else{if(JSON.stringify(M.entries(items))!==originalSignature)throw Error('먼저 현재 순서를 초안으로 저장해 주세요.');const result=await ctx.publishPlan();message=result.message;}
+      }catch(err){message='완료하지 못했어요. '+err.message;}finally{busy=false;draw();}return;
+    }
     if(a==='project'){project();return;}
     if(a==='window'){
       if(!window.BroadcastChannel){document.querySelector('#class-message').textContent='이 브라우저는 별도 창 연결을 지원하지 않아요. 이 화면 크게 보여주기를 사용해 주세요.';return;}
@@ -138,8 +168,11 @@
     if(a==='close'){closeProjection();return;}
     if(a==='command'){command(projected?document.querySelector('#class-projector'):host,v);channel?.postMessage({type:'command',action:v});return;}
     if(a==='select'){selected=Number(v);view=freshView();}
-    else if(a==='up'||a==='down'){const i=Number(v),j=i+(a==='up'?-1:1);if(j<0||j>=items.length)return;const active=items[selected];[items[i],items[j]]=[items[j],items[i]];selected=items.indexOf(active);}
-    else if(a==='reset'){setSession(session.n);}
+    else if(a==='up'||a==='down'){const i=Number(v),j=i+(a==='up'?-1:1);if(j<0||j>=items.length)return;remember();const active=items[selected];[items[i],items[j]]=[items[j],items[i]];selected=items.indexOf(active);stash();}
+    else if(a==='remove'){remember();const i=Number(v),active=items[selected];parked.push(items.splice(i,1)[0]);selected=Math.max(0,items.indexOf(active));if(!items.includes(active))view=freshView();message='오늘 순서에서 뺐어요. 뺀 활동에서 다시 넣을 수 있어요.';stash();}
+    else if(a==='restore'){remember();items.push(parked.splice(Number(v),1)[0]);selected=items.length-1;view=freshView();stash();}
+    else if(a==='undo'){const prev=history.pop();if(!prev)return;items=prev.items;parked=prev.parked;selected=prev.selected;view=freshView();message='바로 전 순서로 되돌렸어요.';stash();}
+    else if(a==='reset'){remember();items=M.queue(session,ctx.blocks);parked=[];selected=0;view=freshView();message='저장된 차시 구성으로 돌아왔어요.';stash();}
     else if(a==='mode'){view.mode=v;view.reveal=false;}
     else if(a==='step'||a==='code'||a==='question'){view[a]=Number(v);view.reveal=false;}
     else if(a==='answer')view.reveal=!view.reveal;
@@ -180,6 +213,7 @@
     screenChannel.onmessage=e=>{
       const m=e.data;
       if(m?.type==='command'){command(el,m.action);return;}
+      if(m?.type==='clear'){stopMedia();screenPayload=null;el.innerHTML='<main class="class-screen-wait"><h1>다음 활동을 준비하고 있어요</h1></main>';return;}
       if(m?.type!=='show'||!m.payload?.block)return;
       stopMedia();screenPayload=m.payload;
       el.innerHTML='<main class="class-stage class-screen-stage">'+stageHTML(screenPayload)+'</main>';

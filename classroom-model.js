@@ -15,6 +15,21 @@
       return blocks[id] ? [{ key: id + '-' + i, block: publicBlock(blocks[id]), review: !!entry.review }] : [];
     });
   }
+  function entries(items) {
+    return items.map(it=>it.block.id.startsWith('note-')?{note:{t:String(it.block.title),d:String(it.block.goal||'')}}:it.review?{id:it.block.id,review:true}:it.block.id);
+  }
+  function move(items, key, before) {
+    const out=items.slice(),i=out.findIndex(it=>it.key===key);
+    if(i<0||key===before)return out;
+    const [item]=out.splice(i,1),j=before?out.findIndex(it=>it.key===before):out.length;
+    out.splice(j<0?out.length:j,0,item);return out;
+  }
+  function editSession(curriculum,venueId,n,blocks,expected) {
+    const next=copy(curriculum),session=next.venues.find(v=>v.id===venueId)?.sessions.find(s=>s.n===Number(n));
+    if(!session)throw Error('저장할 차시를 찾을 수 없어요.');
+    if(JSON.stringify(session.blocks)!==expected)throw Error('교육과정 구성이 바뀌었어요. 새 구성을 확인한 뒤 다시 편집해 주세요.');
+    session.blocks=copy(blocks);return next;
+  }
   function payload(item, view, session) {
     return { block: publicBlock(item.block), review: !!item.review, session: String(session), view: {
       mode: ['explain','demo','review','mission'].includes(view.mode) ? view.mode : 'explain',
@@ -38,7 +53,7 @@
     }
     return {value,changed};
   }
-  const model = { publicBlock, queue, payload, upgradeLesson6 };
+  const model = { publicBlock, queue, entries, move, editSession, payload, upgradeLesson6 };
   if (typeof module !== 'undefined') module.exports = model;
   root.DMClassModel = model;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -416,6 +416,25 @@ async function saveDraft() {
     $("#sv").textContent = "초안 저장됨 · " + at;
   } catch (e) { m.className = "msg bad"; m.textContent = "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요."; }
 }
+// 오늘 수업의 한 차시만 반영한다. 다른 차시·날짜·교사용 설정은 보존한다.
+async function saveClassPlan(venueId,n,blocks,expected) {
+  if(!S.owner||!S.db)throw Error('먼저 교육과정 편집·저장에서 GitHub에 연결해 주세요.');
+  const next=DMClassModel.editSession(S.draft||S.cur,venueId,n,blocks,expected);
+  const at=new Date().toLocaleString('ko-KR');
+  await S.db.doc('teacher/draft').set({json:JSON.stringify(next),savedAt:at});
+  S.draft=next;S.savedAt=at;S.dirty=false;
+  return {draft:next,savedAt:at};
+}
+async function publishClassPlan() {
+  if(!S.owner||!S.db)throw Error('먼저 GitHub에 연결해 주세요.');
+  if(S.dirty||!S.savedAt)throw Error('먼저 초안을 저장해 주세요.');
+  const published=await S.db.publish(S.draft,sha);
+  S.cur=published;
+  const status={at:new Date().toLocaleString('ko-KR'),savedAt:S.savedAt};
+  try{await S.db.doc('teacher/published').set(status);S.pub=status;}
+  catch{ return {message:'학생용 구성은 게시됐지만 게시 이력 저장에 실패했어요. 실제 학생 화면을 확인해 주세요.'}; }
+  return {message:'GitHub에 게시했어요. 실제 학생 화면은 배포 완료 후 새로고침해 확인하세요.'};
+}
 async function publishDraft() {
   const m = $("#tmsg");
   if (!S.db || !S.db.publish) { m.className = "msg bad"; m.textContent = "GitHub 연결 상태를 확인해 주세요."; return; }
@@ -511,7 +530,7 @@ function route() {
   else if (h.startsWith('screen/')) html = '<main id="class-screen"></main>';
   else html = notFound();
   $("#app").innerHTML = html;
-  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, owner:S.owner }); return; }
+  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, owner:S.owner, savePlan:saveClassPlan,publishPlan:publishClassPlan }); return; }
   if (h.startsWith('screen/')) { DMClassroom.screen($('#class-screen'),h.slice(7)); return; }
   $$(".topnav [data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === h));
   // 비공개 메모는 강사 수업 도구에만 표시한다.
