@@ -1,0 +1,725 @@
+{
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = (v) => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const S = { simCode: {}, cards: [], cardMap: {}, scripts: [], scriptMap: {}, blocks: {}, order: [], cur: null, help: null, venue: null, owner: false, db: null, preview: false, draft: null, hist: [], dirty: false, notes: {}, edVenue: null, savedAt: "" };
+const PROJ = { jump: "점프맵", escape: "방탈출", tower: "타워" };
+const FR = { f1: "닿으면 틀(틀 1)", f2: "반복 틀(틀 2)" };
+const ICON = {
+  jump: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="28" width="10" height="5" rx="2" fill="#ffcf33"/><rect x="15" y="20" width="10" height="5" rx="2" fill="#fff"/><rect x="27" y="11" width="10" height="5" rx="2" fill="#ff8a1f"/><circle cx="20" cy="13" r="3.5" fill="#fff"/></svg>',
+  escape: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="20" height="32" rx="3" fill="#fff"/><rect x="11" y="7" width="14" height="26" rx="2" fill="#1b2a8f"/><circle cx="22" cy="21" r="1.8" fill="#ffcf33"/><g fill="#ffcf33"><rect x="30" y="14" width="3" height="3" rx="1"/><rect x="34" y="14" width="3" height="3" rx="1"/><rect x="30" y="18" width="3" height="3" rx="1"/><rect x="34" y="18" width="3" height="3" rx="1"/></g></svg>',
+  tower: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 36h36" stroke="#9fd8ff" stroke-width="3" stroke-linecap="round"/><rect x="13" y="8" width="14" height="27" fill="#fff"/><path d="M12 8h16l-8-6z" fill="#ff8a1f"/><rect x="17" y="14" width="6" height="5" rx="1" fill="#2f5bff"/><rect x="17" y="24" width="6" height="5" rx="1" fill="#ffcf33"/></svg>'
+};
+const LOCK = '<svg viewBox="0 0 70 70" aria-hidden="true"><circle cx="35" cy="35" r="30" fill="none" stroke="#ffd24a" stroke-width="4"/><circle cx="35" cy="35" r="20" fill="none" stroke="#ffd24a" stroke-width="2" stroke-dasharray="4 4"/><circle cx="35" cy="31" r="5.5" fill="#ffd24a"/><path d="M32 34h6l2 11h-10z" fill="#ffd24a"/></svg>';
+
+/* ---------- 데이터 ---------- */
+const statusOf = (id) => ((S.cur && S.cur.status) || {})[id] || (S.blocks[id] ? S.blocks[id].status : "draft");
+const venueObj = (id) => S.cur.venues.find((v) => v.id === id) || S.cur.venues[0];
+const sessionsOf = (v) => (v.sessions || []).slice().sort((a, b) => a.n - b.n);
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const opened = () => LS.get("dm1:open:" + S.venue, []);
+const isOpen = (s) => S.preview || S.owner || opened().indexOf(s.n) >= 0 || (!!s.date && today() > s.date);
+/* 차시 안 한 줄 = "블록id" | {id, review:true} 복습 | {note:{t,d}} 선생님이 직접 쓴 활동 */
+const bid = (e) => typeof e === "string" ? e : (e && e.id) || null;
+const isRev = (e) => !!(e && typeof e === "object" && e.review);
+const noteOf = (e) => e && typeof e === "object" && e.note ? e.note : null;
+const shown = (s) => s.blocks.filter((e) => noteOf(e) || (S.blocks[bid(e)] && (S.preview || statusOf(bid(e)) === "done")));
+function sessionOfBlock(id) {
+  const ss = sessionsOf(venueObj(S.venue));
+  return ss.find((s) => s.blocks.some((e) => bid(e) === id && !isRev(e))) || ss.find((s) => s.blocks.some((e) => bid(e) === id)) || null;
+}
+/* 마법 카드 = 수업 스크립트 카드(S.scripts) + 한 줄 카드(S.cards)
+   학생에게는 선생님이 「열림」으로 둔 카드만, 고른 차시가 열릴 때(주문·날짜) 한꺼번에 보인다. */
+const allCards = () => S.scripts.concat(S.cards);
+const cardById = (id) => S.scriptMap[id] || S.cardMap[id];
+function cardHome(v, cid) {
+  const sc = S.scriptMap[cid];
+  const s = sessionsOf(v).find((x) => x.blocks.some((e) => { const id = bid(e); return !!id && !isRev(e) && (sc ? id === sc.block : !!S.blocks[id] && (S.blocks[id].cards || []).indexOf(cid) >= 0); }));
+  return s ? s.n : null;
+}
+function cardState(v, cid) {
+  const c = (v.cards || {})[cid] || {};
+  return { on: c.on === "open" ? "open" : "off", s: c.s != null ? c.s : cardHome(v, cid) };
+}
+function studentOpen(s) { return opened().indexOf(s.n) >= 0 || (!!s.date && today() > s.date); }
+function cardOpen(v, cid, stu) {
+  const st = cardState(v, cid);
+  if (st.on !== "open" || st.s == null) return false;
+  const s = sessionsOf(v).find((x) => x.n === st.s);
+  return !!s && (stu ? studentOpen(s) : isOpen(s));
+}
+function cardWhen(v, cid) {
+  const st = cardState(v, cid);
+  if (st.s == null) return "학생 화면: 차시를 골라야 열 수 있어요";
+  if (st.on !== "open") return "학생 화면: 닫힘 (" + st.s + "차시)";
+  return "학생 화면: " + st.s + "차시 주문 때 열림" + (cardOpen(v, cid, true) ? " · 지금 보임" : "");
+}
+const CARD_CODE = {
+  wait: "while true do\n    script.Parent.Transparency = 1\n    script.Parent.CanCollide = false\n    wait(2)\n    script.Parent.Transparency = 0\n    script.Parent.CanCollide = true\n    wait(2)\nend",
+  arrow: "while true do\n    script.Parent.OffsetStudsV = script.Parent.OffsetStudsV - 0.2\n    wait(0.03)\nend",
+  lift: "local lift = script.Parent.PrismaticConstraint\nwhile true do\n    lift.TargetPosition = 20\n    wait(5)\n    lift.TargetPosition = -20\n    wait(5)\nend"
+};
+function cardCode(c) {
+  if (CARD_CODE[c.id]) return CARD_CODE[c.id];
+  const body = c.ex.concat(c.back && c.back.length ? ["wait(5)"].concat(c.back) : []);
+  return SKEL1.replace("        \n", body.map((l) => "        " + l).join("\n") + "\n");
+}
+function unlockedCards() {
+  const v = venueObj(S.venue), set = new Set();
+  allCards().forEach((c) => { if (cardOpen(v, c.id)) set.add(c.id); });
+  return set;
+}
+async function sha(text) {
+  const norm = text.normalize("NFC").replace(/\s+/g, "");
+  if (!(window.crypto && crypto.subtle)) return null;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("dm1:" + norm));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/* ---------- 코드 그리기 ---------- */
+const NUMRE = /(^|[^A-Za-z_0-9])(-?\d+(?:\.\d+)?)/g;
+function toRe(p) {
+  let s = p.replace(/\bN\b/g, "\u0001").replace(/\bB\b/g, "\u0002").replace(/\s+/g, "");
+  s = s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\u0001/g, "(-?\\d+(?:\\.\\d+)?)").replace(/\u0002/g, "(true|false)");
+  return new RegExp("^" + s + "$");
+}
+let CARDRE = [];
+function cardFor(line) {
+  const z = line.replace(/\s+/g, "");
+  for (const r of CARDRE) { const m = z.match(r.re); if (m) return { card: r.card, back: r.back, num: m[1] }; }
+  return null;
+}
+function frameOf(code) { return /Touched/.test(code) ? 1 : (/^\s*while\b/m.test(code) ? 2 : 0); }
+function roles(lines, f) {
+  const L = lines.length, r = lines.map(() => "fr");
+  if (f === 1) { for (let i = 3; i < L - 3; i++) r[i] = "mid"; }
+  else if (f === 2) {
+    const w = lines.findIndex((l) => /^\s*while\b/.test(l));
+    for (let i = 0; i < w; i++) r[i] = "mid";
+    for (let i = w + 1; i < L - 1; i++) r[i] = "mid";
+  } else lines.forEach((_, i) => (r[i] = "mid"));
+  return r;
+}
+function codeHTML(code) {
+  const lines = code.split("\n"), f = frameOf(code), r = roles(lines, f);
+  return '<div class="code" role="region" aria-label="코드">' + lines.map((l, i) => {
+    let t = esc(l);
+    if (r[i] === "mid") t = t.replace(NUMRE, (m, a, n) => a + '<span class="n">' + n + "</span>");
+    return '<div class="ln ' + r[i] + '"><span class="no">' + (i + 1) + "</span><span>" + (t || " ") + "</span></div>";
+  }).join("") + "</div>";
+}
+function explain(code) {
+  const lines = code.split("\n"), f = frameOf(code), L = lines.length, out = [];
+  const w = lines.findIndex((l) => /^\s*while\b/.test(l));
+  lines.forEach((raw, i) => {
+    const t = raw.trim(); let d = "";
+    const c = cardFor(t), wm = t.match(/^wait\((.*)\)$/);
+    if (f === 1) {
+      if (i === 0) d = "마법 상자 열기. 상자 이름은 touchPart, 닿은 것은 hit.";
+      else if (i === 1) d = "닿은 부위가 속한 캐릭터(hit.Parent)에서 속도와 체력을 맡는 Humanoid를 찾아요.";
+      else if (i === 2) d = "Humanoid가 있으면 안쪽 마법을 실행해요.";
+      else if (i === L - 1) d = "닿으면(Touched) 마법 상자를 연결(Connect). 이 줄이 없으면 아무 일도 없어요.";
+      else if (i === L - 2) d = "상자 닫기 (function의 짝꿍).";
+      else if (i === L - 3) d = "if 닫기 (if의 짝꿍).";
+    } else if (f === 2) {
+      if (i < w && wm) d = "맨 앞줄: 시작을 " + wm[1] + "초 늦춰요. 발판마다 다르게!";
+      else if (i < w && /local lift/.test(t)) d = "연결 장치(PrismaticConstraint)를 lift라고 부르자.";
+      else if (i < w && /local speed/.test(t)) d = "speed라는 이름에 숫자를 넣어 둬요.";
+      else if (i === w) d = "계속 반복 시작 (true = 멈추지 않고 계속).";
+      else if (i === L - 1) d = "반복 끝 (while의 짝꿍).";
+    }
+    if (!d && /^--/.test(t)) d = "메모예요. 컴퓨터는 -- 뒤를 읽지 않아요.";
+    if (!d && /^print\(/.test(t)) d = "출력창에 말하기. 괄호와 따옴표는 짝꿍!";
+    if (!d && wm) d = wm[1] + "초 기다리기." + (f === 2 ? " 반복 안에 꼭 있어야 해요!" : "");
+    if (!d && c) d = (c.back ? "돌려놓기: " : "") + c.card.read;
+    if (!d && /CFrame/.test(t)) d = "제자리에서 조금씩 돌기 (장식용).";
+    if (d) out.push("<li><code>" + (i + 1) + "</code><span>" + esc(d) + "</span></li>");
+  });
+  return '<ul class="read">' + out.join("") + "</ul>";
+}
+function engHTML(code) {
+  const toks = Array.from(new Set(code.match(/[A-Za-z_][A-Za-z0-9_]*/g) || []));
+  return '<div class="eng" aria-label="오늘 치는 영어">' + toks.map((t) => '<span class="' + (t.length >= 6 ? "auto" : "type") + '">' + esc(t) + "</span>").join("") + "</div>";
+}
+
+/* ---------- 화면: 홈 ---------- */
+const SEAL = '<svg class="sl" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="none" stroke="#ffd24a" stroke-width="2.5"/><circle cx="15" cy="15" r="7.5" fill="none" stroke="#ffd24a" stroke-width="1.2" stroke-dasharray="2 2.4"/><circle cx="15" cy="13" r="2.6" fill="#ffd24a"/><path d="M13.6 14.5h2.8l.8 5h-4.4z" fill="#ffd24a"/></svg>';
+const FLAG = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M30 8v50" stroke="#e6e9f5" stroke-width="3" stroke-linecap="round"/><path d="M31 9h22l-6 7 6 7H31z" fill="#ffd24a"/><path d="M42 12.5l1.3 2.7 3 .4-2.2 2 .5 3-2.6-1.4-2.6 1.4.5-3-2.2-2 3-.4z" fill="#141c4d"/></svg>';
+const QK = {
+  cards: '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="8" y="6" width="22" height="30" rx="4" fill="#a97cff" transform="rotate(-8 19 21)"/><rect x="14" y="8" width="22" height="30" rx="4" fill="#ffd24a"/><path d="M25 16l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" fill="#2a1f00"/></svg>',
+  check: '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="5" y="7" width="26" height="30" rx="4" fill="#0a0f30" stroke="#33438f" stroke-width="2"/><path d="M10 15h12M10 21h16M10 27h9" stroke="#8f98c8" stroke-width="2.5" stroke-linecap="round"/><circle cx="30" cy="27" r="8" fill="none" stroke="#ffd24a" stroke-width="3.5"/><path d="M36 33l5 5" stroke="#ffd24a" stroke-width="4" stroke-linecap="round"/></svg>',
+  help: '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="6" y="9" width="32" height="26" rx="6" fill="#ff6f86"/><path d="M22 15v14M15 22h14" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>',
+  read: '<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M5 10c6-2 12-1 17 3v22c-5-4-11-5-17-3z" fill="#3ccf8e"/><path d="M39 10c-6-2-12-1-17 3v22c5-4 11-5 17-3z" fill="#ff9147"/></svg>'
+};
+function renderHome() {
+  const v = venueObj(S.venue), ss = sessionsOf(v);
+  const got = unlockedCards().size, intro = !S.introDone;
+  S.introDone = true;
+  const N = ss.length, seen = {};
+  const floors = ss.map((s, i) => {
+    const open = isOpen(s), ready = shown(s).length > 0;
+    const cls = !ready ? "prep" : (open ? "open" : "seal");
+    const st = !ready ? "공사 중" : (open ? "열림" : "봉인 · 주문으로 열기");
+    const first = !seen[s.project]; seen[s.project] = 1;
+    const w = (100 - (N > 1 ? i * 28 / (N - 1) : 0)).toFixed(1);
+    const gap = first && i > 0 ? " gap" : "";
+    return '<a class="fl w-' + esc(s.project) + " " + cls + gap + '" style="--w:' + w + "%;--i:" + i + '" href="#s-' + s.n + '" aria-label="' + s.n + "차시 " + esc(s.title) + ", " + st + '"><span class="no">' + s.n + '</span><span class="tt">' + (first ? '<span class="wt">' + esc(PROJ[s.project] || "") + "</span>" : "") + esc(s.title) + "<small>" + st + "</small></span>" + (cls === "seal" ? SEAL : "") + "</a>";
+  }).join("");
+  const range = (p) => { const l = ss.filter((s) => s.project === p); return l.length ? l[0].n + (l.length > 1 ? "~" + l[l.length - 1].n : "") + "차시" : ""; };
+  return '<section class="sky"><div class="wrap skygrid"><div class="intro">' +
+    "<h1>오늘은 몇 층까지 올라갈까?</h1><p>1층부터 한 층씩 쌓아 올려요. 봉인된 층은 수업 시간에 배우는 마법 주문으로 열려요." + (v.note ? " " + esc(v.note) : "") + "</p>" +
+    '<ul class="key">' +
+    ["jump", "escape", "tower"].filter((p) => range(p)).map((p) => '<li><i style="background:var(--' + p + ')"></i>' + esc(PROJ[p]) + " <small>" + range(p) + "</small></li>").join("") +
+    '<li><i class="k-seal"></i>봉인 <small>주문을 넣으면 열려요</small></li><li><i class="k-prep"></i>공사 중 <small>선생님이 만들고 있어요</small></li></ul></div>' +
+    '<div><div class="tower' + (intro ? " rise" : "") + '">' + floors + '<div class="summit" style="--i:' + N + '">' + FLAG + "꼭대기</div></div>" + '<div class="ground" aria-hidden="true"></div></div>' +
+    "</div></section>" +
+    '<main class="wrap"><div class="quick">' +
+    '<a class="qk" href="#cards">' + QK.cards + "<b>마법 카드</b><span>" + got + " / " + allCards().length + "장 모았어요</span></a>" +
+    '<a class="qk" href="#check">' + QK.check + "<b>코드 검사기</b><span>내 코드 검사 · 틀린 줄 찾기 게임</span></a>" +
+    '<a class="qk" href="#read">' + QK.read + "<b>코드 읽는 법</b><span>영어를 몰라도 읽는 4가지</span></a></div></main>";
+}
+
+/* ---------- 화면: 차시 ---------- */
+function lockBox(s) {
+  return '<div class="locked-box">' + LOCK + "<h2>" + s.n + "차시는 아직 잠겨 있어요</h2><p>수업 시간에 선생님이 알려 주는 마법 주문을 넣으면 열려요." + (s.date ? " 수업 날(" + esc(s.date) + ")이 지나면 저절로 열려요." : "") + "</p>" +
+    '<form class="spell" data-n="' + s.n + '"><input type="text" name="w" autocomplete="off" placeholder="마법 주문 (한글)" aria-label="마법 주문"><button class="btn">열기</button></form><div class="msg" id="smsg"></div></div>';
+}
+function renderSession(n) {
+  const v = venueObj(S.venue), s = sessionsOf(v).find((x) => x.n === n);
+  if (!s) return notFound();
+  const head = '<div class="crumb"><a href="#home">스테이지</a><span>›</span><span>' + esc(PROJ[s.project] || "") + " · " + s.n + "차시</span></div><h1>" + esc(s.title) + "</h1>";
+  let body;
+  const list = shown(s);
+  if (!list.length) body = '<div class="locked-box sec">' + LOCK + "<h2>준비 중이에요</h2><p>선생님이 만들고 있어요. 조금만 기다려 주세요!</p></div>";
+  else if (!isOpen(s)) body = '<div class="sec">' + lockBox(s) + "</div>";
+  else body = '<div class="list sec">' + list.map((e, i) => {
+    const nt = noteOf(e);
+    if (nt) return '<div class="card tact"><div class="row" style="justify-content:space-between"><h3>' + (i + 1) + ". " + esc(nt.t) + '</h3><span class="chip act">선생님 활동</span></div>' + (nt.d ? '<div class="small">' + esc(nt.d) + "</div>" : "") + "</div>";
+    const id = bid(e), b = S.blocks[id];
+    return '<a class="card' + (isRev(e) ? " rev" : "") + '" href="#b-' + esc(id) + "@" + s.n + '"><div class="row" style="justify-content:space-between"><h3>' + (i + 1) + ". " + esc(b.title) + "</h3><span class=\"row\">" + (isRev(e) ? '<span class="chip rev">🔁 복습</span>' : "") + tags(b) + "</span></div><div class=\"small\">" + esc(b.sub || "") + "</div></a>";
+  }).join("") + "</div>";
+  let teach = "";
+  if (S.owner) {
+    const qa = [];
+    s.blocks.map(bid).filter(Boolean).forEach((id) => ((S.notes[id] && S.notes[id].qa) || []).forEach((q) => qa.push(q)));
+    teach = '<div class="note sec"><h3>선생님 · 퀴즈앤 문항 ' + qa.length + "개</h3>" + (qa.length ? '<ol>' + qa.map((q) => "<li>" + esc(q.q) + " <span class=\"small\">(" + esc(q.o.join(" / ")) + " → " + esc(q.o[q.a]) + ")</span></li>").join("") + '</ol><button class="btn sm" data-copyqa="' + s.n + '">문항 복사</button>' : "<p>이 차시 블록에는 아직 퀴즈앤 문항이 없어요.</p>") + "</div>";
+  }
+  return '<main class="wrap">' + head + body + teach + "</main>";
+}
+function tags(b) {
+  return (b.tags || []).map((t) => '<span class="chip ' + (t === "틀1" ? "f1" : t === "틀2" ? "f2" : "") + '">' + esc(t === "틀1" ? "틀 1 닿으면" : t === "틀2" ? "틀 2 반복" : t) + "</span>").join("") + (statusOf(b.id) !== "done" ? '<span class="chip draft">제작 중</span>' : "");
+}
+
+/* ---------- 화면: 블록 ---------- */
+function renderBlock(id, sn) {
+  const b = S.blocks[id];
+  if (!b) return notFound();
+  const s = (sn && sessionsOf(venueObj(S.venue)).find((x) => x.n === sn && x.blocks.some((e) => bid(e) === id))) || sessionOfBlock(id);
+  if (!S.preview && (!s || !isOpen(s) || statusOf(id) !== "done")) {
+    return '<main class="wrap"><div class="crumb"><a href="#home">스테이지</a></div>' + (s && statusOf(id) === "done" ? lockBox(s) : '<div class="locked-box">' + LOCK + "<h2>준비 중이에요</h2></div>") + "</main>";
+  }
+  const basicDone = LS.get("dm1:basic", []).indexOf(id) >= 0;
+  const free = b.project === "tower" || LS.get("dm1:checked", []).indexOf(id) >= 0;
+  let h = '<main class="wrap"><div class="crumb"><a href="#home">스테이지</a><span>›</span>' + (s ? '<a href="#s-' + s.n + '">' + s.n + "차시 " + esc(s.title) + "</a>" : "") + "</div>";
+  h += '<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h1>' + esc(b.title) + '</h1><p class="small" style="margin:6px 0 0">' + esc(b.sub || "") + '</p></div><div class="row">' + tags(b) + (b.steps ? '<button class="btn ghost sm" data-big="' + esc(id) + '">크게 보기</button>' : "") + "</div></div>";
+  if (S.owner) h += '<p class="small">선생님 계정이라 잠금 없이 보여요. 학생에게는 주문을 넣어야 열려요.</p><div id="tnote" class="sec"></div>';
+  if (b.from && b.from.length) h += '<p class="small from">처음 배운 곳 · ' + b.from.filter((f) => S.blocks[f]).map((f) => { const fs = sessionOfBlock(f); return '<a href="#b-' + esc(f) + '">' + (fs ? fs.n + "차시 " : "") + esc(S.blocks[f].title) + "</a>"; }).join(" · ") + "</p>";
+  if (b.goal) h += '<p class="goal-line">' + esc(b.goal) + "</p>";
+  if (b.english) h += '<div class="eng-note sec"><b>오늘 치는 영어</b><span>' + esc(b.english) + "</span></div>";
+  const stepsHTML = b.steps ? '<ol class="steps">' + b.steps.map((st) => "<li><div><b>" + esc(st.t) + "</b>" + esc(st.d || "") + "</div></li>").join("") + "</ol>" : "";
+  if (b.build) {
+    h += '<div class="zone sec"><div class="z-demo"><div data-build="' + esc(id) + '"></div></div><div class="z-info"><h2>따라 하기</h2><p class="small" style="margin:-4px 0 10px">그림을 보며 한 단계씩! 단계를 눌러도 돼요.</p>' + stepsHTML.replace(/<li>/g, (m, o) => m) + "</div></div>";
+    if (b.demo) h += '<div class="card sec"><h2>직접 해 보기</h2><div data-demo="' + esc(b.demo) + '"></div></div>';
+  } else if (b.demo) h += '<div class="zone sec"><div class="z-demo"><div data-demo="' + esc(b.demo) + '"></div></div><div class="z-info"><h2>따라 하기</h2>' + stepsHTML + "</div></div>";
+  else if (b.steps) h += '<div class="sec"><h2>따라 하기</h2>' + stepsHTML + "</div>";
+  if (b.codes) h += '<div class="sec"><h2>오늘의 코드</h2><p class="small" style="margin-top:-6px">▶ 실행을 누르면 한 줄씩 읽으며 오른쪽 무대에서 움직여요. 주황 숫자를 눌러 바꿔 보세요!</p>' +
+    b.codes.map((c, i) => '<div class="sec" style="margin-top:16px"><div class="codehead"><h3>' + esc(c.name) + "</h3><small>넣는 곳: " + esc(c.where) + '</small></div><div class="simbox" data-sim="' + esc(id) + ":" + i + '"></div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn sm" data-copy="' + esc(id) + ":" + i + '" ' + (free ? "" : "disabled") + ">" + (free ? "코드 복사" : "검사기를 한 번 돌리면 복사가 열려요") + "</button></div></div>").join("") +
+    '<div class="card sec"><h3>내 코드 검사하기</h3><p class="small" style="margin-top:0">스튜디오에 쓴 코드를 복사해서 붙여 넣어요. 숫자는 마음대로 바꿔도 돼요.</p><textarea id="ta" spellcheck="false" aria-label="검사할 코드"></textarea><div class="row" style="margin-top:10px">' + (window.DMCoach ? window.DMCoach.RUN2(id) : '<button class="btn" data-run="' + esc(id) + '">검사하기</button>') + '</div><ul class="res" id="res"></ul><div id="want" class="sec" hidden></div><div id="cmp" class="sec" hidden></div><div id="mysim" class="simbox" hidden></div></div></div>';
+  if (b.levels) h += '<div class="sec"><h2>오늘의 목표</h2><div class="levels"><div class="lv min"><b>최소 도착점</b><span>' + esc(b.levels.min) + '</span></div><div class="lv basic"><b>기본</b><span>' + esc(b.levels.basic) + '</span></div><div class="lv chal ' + (basicDone ? "" : "locked") + '"><b>도전</b><span>' + esc(b.levels.chal) + "</span></div></div>" +
+    (basicDone ? '<p class="small">도전이 열렸어요!</p>' : '<div class="row" style="margin-top:10px"><button class="btn sm" data-basic="' + esc(id) + '">기본 성공했어요</button><span class="small">누르면 도전이 열려요</span></div>') + "</div>";
+  if (b.settings) h += '<div class="sec"><h3>설정 한눈에</h3><table><tbody>' + b.settings.map((r) => "<tr><th>" + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>").join("") + "</tbody></table></div>";
+  if (b.rules) h += '<div class="sec"><h3>숫자 규칙</h3><table><tbody>' + b.rules.map((r) => "<tr><th>" + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>").join("") + "</tbody></table></div>";
+  if (b.tips) h += '<div class="sec"><h3>TIP</h3><ul class="tips">' + b.tips.map((t) => "<li>" + esc(t) + "</li>").join("") + "</ul></div>";
+  if (b.fixes) h += '<div class="sec"><h3>안 될 때</h3><table class="stack"><thead><tr><th>이럴 때</th><th>이렇게</th></tr></thead><tbody>' + b.fixes.map((r) => "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>").join("") + "</tbody></table></div>";
+  if (b.mynum) h += '<div class="card sec"><h3>내 숫자 찾기 · ' + esc(b.mynum.q) + '</h3><ul class="tips">' + b.mynum.how.map((t) => "<li>" + esc(t) + "</li>").join("") + '</ul><p class="small">정답은 없어요. 내 게임에 딱 맞는 숫자가 정답!</p></div>';
+  if (b.checklist) {
+    const done = LS.get("dm1:chk:" + id, []);
+    h += '<div class="sec"><h2>완성 체크리스트</h2><div class="check">' + b.checklist.map((c, i) => '<label><input type="checkbox" data-chk="' + esc(id) + '" value="' + i + '" ' + (done.indexOf(i) >= 0 ? "checked" : "") + ">" + esc(c) + "</label>").join("") + "</div></div>";
+  }
+  if (b.cards && b.cards.length) h += '<div class="sec"><h2>오늘 얻은 마법 카드</h2><div class="cards">' + b.cards.map((c) => cardHTML(S.cardMap[c], S.owner || S.preview || cardOpen(venueObj(S.venue), c, true))).join("") + "</div></div>";
+  if (b.quiz) h += '<div class="sec"><h2>복습 퀴즈</h2><div class="quiz">' + b.quiz.map((q, qi) => '<div class="card q"><b>' + (qi + 1) + ". " + esc(q.q) + '</b><div class="opts">' + q.o.map((o, oi) => '<button data-q="' + qi + '" data-o="' + oi + '" data-a="' + q.a + '">' + esc(o) + "</button>").join("") + '</div><div class="why" hidden>' + esc(q.why) + "</div></div>").join("") + "</div></div>";
+  if (s) {
+    const ids = shown(s).map(bid).filter(Boolean), k = ids.indexOf(id), pv = ids[k - 1], nx = ids[k + 1];
+    h += '<div class="nav2">' + (pv ? '<a class="btn ghost" href="#b-' + esc(pv) + "@" + s.n + '">← ' + esc(S.blocks[pv].title) + "</a>" : "<span></span>") + (nx ? '<a class="btn" href="#b-' + esc(nx) + "@" + s.n + '">' + esc(S.blocks[nx].title) + " →</a>" : '<a class="btn" href="#s-' + s.n + '">' + s.n + "차시 목록</a>") + "</div>";
+  }
+  return h + "</main>";
+}
+function cardHTML(c, open) {
+  if (!c) return "";
+  if (c.kind === "script") return scriptHTML(c, open);
+  if (!open) return '<div class="mc lock"><span class="fam">' + esc(c.family) + "</span><b>" + esc(c.name) + "</b><span>선생님이 열어 줄 거예요</span></div>";
+  return '<div class="mc">' + (S.owner ? '<span class="who">👀 ' + esc(cardWhen(venueObj(S.venue), c.id)) + "</span>" : "") + '<span class="fam">' + esc(c.family) + " · 틀 " + esc(c.frames.join("·")) + "</span><b>" + esc(c.name) + "</b><code>" + esc(c.ex.join("\n")) + "</code>" + (c.back && c.back.length ? '<span class="small">돌려놓기 짝</span><code class="bk">' + esc(c.back.join("\n")) + "</code>" : "") + "<span>" + esc(c.read) + '</span><span class="small">' + esc(c.tip) + "</span>" + '<div class="row" style="margin-top:8px"><button class="btn sm" data-ctry="' + esc(c.id) + '">▶ 틀에 끼워 해 보기</button><button class="btn ghost sm" data-ccopy="' + esc(c.id) + '">틀째 복사</button></div></div>';
+}
+function scriptHTML(c, open) {
+  if (!open) return '<div class="mc sc lock"><span class="fam">📜 수업 스크립트</span><b>' + esc(c.name) + "</b><span>선생님이 열어 줄 거예요</span></div>";
+  return '<div class="mc sc">' + (S.owner ? '<span class="who">👀 ' + esc(cardWhen(venueObj(S.venue), c.id)) + "</span>" : "") + '<span class="fam">📜 ' + esc(c.title) + "</span><b>" + esc(c.name) + '</b><span class="small">넣는 곳: ' + esc(c.where) + "</span><code>" + esc(c.code) + '</code><div class="row" style="margin-top:8px"><button class="btn sm" data-stry="' + esc(c.id) + '">▶ 검사기에서 실행</button><button class="btn ghost sm" data-scopy="' + esc(c.id) + '">코드 복사</button></div></div>';
+}
+
+/* ---------- 화면: 카드 · 검사기 · 응급실 ---------- */
+function renderCards() {
+  const v = venueObj(S.venue), u = unlockedCards(), all = S.owner || S.preview;
+  const ses = sessionsOf(v);
+  const groups = {};
+  S.scripts.forEach((c) => { const st = cardState(v, c.id), k = st.s == null ? "x" : st.s; (groups[k] = groups[k] || []).push(c); });
+  const keys = Object.keys(groups).filter((k) => k !== "x").map(Number).sort((a, b) => a - b).concat(groups.x ? ["x"] : []);
+  let sc = "";
+  keys.forEach((k) => {
+    const list = groups[k].filter((c) => all || u.has(c.id));
+    if (!list.length) return;
+    const s = ses.find((x) => x.n === k);
+    sc += '<h3 class="sec">' + (k === "x" ? "차시 없음" : k + "차시" + (s ? " · " + esc(s.title) : "")) + '</h3><div class="cards scs">' + list.map((c) => scriptHTML(c, true)).join("") + "</div>";
+  });
+  const shut = S.scripts.filter((c) => !u.has(c.id)).length;
+  if (!all && !sc) sc = '<p class="card">아직 열린 스크립트 카드가 없어요. 수업 날 주문을 넣으면 그 차시 카드가 한꺼번에 열려요.</p>';
+  if (!all && shut && sc) sc += '<p class="small sec">🔒 아직 잠긴 스크립트 카드 ' + shut + "장 — 다음 수업에서 열려요.</p>";
+  return '<main class="wrap"><h1>마법 카드 도감</h1><p class="small">' + u.size + " / " + allCards().length + '장 모았어요</p>' +
+    '<section class="sec"><h2>📜 수업 스크립트 카드</h2><p>수업에서 쓰는 코드 전체예요. 복사해서 붙여 넣고, 숫자를 내 게임에 맞게 바꿔요.</p>' + sc + "</section>" +
+    '<section class="sec"><h2>✨ 마법 한 줄 카드</h2><p>틀 가운데에 넣는 한 줄이에요. 골라 끼우고 두 장을 합쳐도 돼요!</p><div class="cards">' + S.cards.map((c) => cardHTML(c, u.has(c.id) || all)).join("") + "</div></section></main>";
+}
+const SKEL1 = 'local function touchPart(hit)\n    local humanoid = hit.Parent:FindFirstChild("Humanoid")\n    if humanoid then\n        \n    end\nend\nscript.Parent.Touched:Connect(touchPart)';
+const SKEL2 = "while true do\n    \n    wait(1)\nend";
+function renderCheck() {
+  return window.DMCoach.page('<button class="btn ghost sm" data-skel="1">틀 1 빈 틀 복사</button><button class="btn ghost sm" data-skel="2">틀 2 빈 틀 복사</button>', helpMore());
+}
+function helpSym() {
+  return '<table class="stack"><thead><tr><th>이럴 때</th><th>이렇게</th></tr></thead><tbody>' + S.help.symptoms.map((r) => {
+    const s = r[2] && sessionOfBlock(r[2]), link = r[2] && s && isOpen(s) && statusOf(r[2]) === "done" ? ' <a href="#b-' + esc(r[2]) + '">자세히</a>' : "";
+    return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + link + "</td></tr>";
+  }).join("") + "</tbody></table>";
+}
+const helpKeys = () => '<table><tbody>' + S.help.keys.map((k) => '<tr><th style="width:7.5em"><span class="chip">' + esc(k.k) + "</span></th><td>" + esc(k.d) + "</td></tr>").join("") + "</tbody></table>";
+const helpSafe = () => '<ul class="tips">' + S.help.safety.map((t) => "<li>" + esc(t) + "</li>").join("") + "</ul>";
+function helpMore() {
+  return '<details class="card more sec"><summary>🩹 코드는 맞는데 스튜디오에서 안 돼요</summary>' + helpSym() + "</details>" +
+    '<details class="card more"><summary>⌨ 키보드 비법</summary>' + helpKeys() + "</details>" +
+    '<details class="card more"><summary>🛡 안전 약속</summary>' + helpSafe() + "</details>";
+}
+function renderHelp() {
+  const H = S.help;
+  const read = '<div class="sec" id="read4"><h2>영어를 몰라도 코드를 읽는 4가지 방법</h2><div class="list">' + H.read4.map((r) => '<div class="card"><h3>' + esc(r.t) + "</h3><p style=\"margin:0\">" + esc(r.d) + "</p></div>").join("") + '</div><h3 class="sec">오늘은 영어를 쳐요. 그런데…</h3><ul class="tips">' + H.english.map((e) => "<li><b>" + esc(e.t) + "</b> · " + esc(e.d) + "</li>").join("") + "</ul></div>";
+  return '<main class="wrap"><h1>코드 읽는 법</h1>' + read + '<div class="sec"><h2>키보드 비법</h2>' + helpKeys() + '</div><div class="card sec"><h3>안전 약속</h3>' + helpSafe() + "</div></main>";
+}
+function notFound() { return '<main class="wrap"><h1>길을 잃었어요</h1><p><a href="#home">스테이지로 돌아가기</a></p></main>'; }
+
+/* ---------- 선생님 모드 ---------- */
+function deep(o) { return JSON.parse(JSON.stringify(o)); }
+function edVenue() { return S.draft.venues.find((v) => v.id === S.edVenue) || S.draft.venues[0]; }
+function pushHist() { S.hist.push(JSON.stringify(S.draft)); if (S.hist.length > 40) S.hist.shift(); S.dirty = true; }
+function warnings() {
+  const out = [], v = edVenue(), taught = new Set(), seen = {};
+  let drafts = 0;
+  sessionsOf(v).forEach((s) => s.blocks.forEach((e) => {
+    const id = bid(e), b = id && S.blocks[id]; if (!b) return;
+    (b.needs || []).forEach((nd) => { if (!taught.has(nd)) out.push(s.n + "차시 「" + b.title + "」: 아직 안 배운 " + FR[nd] + "이 필요해요. 앞 차시로 배울 블록을 옮기거나 이 블록을 뒤로."); });
+    (b.teaches || []).forEach((t) => taught.add(t));
+    if (isRev(e)) { /* 복습은 일부러 다시 넣은 것 */ } else if (seen[id]) out.push("「" + b.title + "」이 " + seen[id] + "차시와 " + s.n + "차시에 두 번 들어 있어요."); else seen[id] = s.n;
+    if (!isRev(e) && (S.draft.status[id] || b.status) !== "done") drafts++;
+  }));
+  if (drafts) out.push("제작 중 블록 " + drafts + "개는 학생 화면에 보이지 않아요.");
+  return out;
+}
+function renderTeacher() {
+  if (!S.owner) return '<main class="wrap"><h1>선생님 모드</h1><p>GitHub의 교사용 비공개 저장소에 연결해요. 토큰은 이 화면에서만 쓰고 저장하지 않아요.</p><form id="admin-login" class="card sec" style="max-width:620px"><label for="gh-token">교사용 GitHub 토큰</label><input id="gh-token" name="token" type="password" autocomplete="off" required style="display:block;width:100%;margin:8px 0 14px"><button class="btn">연결하기</button><p id="login-msg" class="msg" role="status"></p></form></main>';
+  if (!S.draft) return '<main class="wrap"><h1>선생님 모드</h1><p>불러오는 중…</p></main>';
+  const v = edVenue(), st = S.draft.status;
+  const stOf = (id) => st[id] || S.blocks[id].status;
+  const ws = warnings();
+  let h = '<main class="wrap"><div class="row" style="justify-content:space-between"><h1>선생님 모드</h1><label class="row small"><input type="checkbox" id="pv" ' + (S.preview ? "checked" : "") + ' style="width:22px;height:22px"> 학생 화면에서 모두 열어 보기 (제작 중 포함)</label></div>' +
+    '<p class="small">차시마다 수업 순서대로 위에서 아래로 놓여요. <b>↑ ↓</b> 순서 바꾸기 · <b>[차시 옮기기]</b> 다른 차시로 보내기 · <b>[+ 여기에 넣기]</b> 줄 사이에 블록, 지난 차시 복습, 직접 쓴 활동 넣기. 끌어다 놓아도 돼요. [초안 저장]은 선생님만 볼 수 있고, [학생 화면에 게시]를 눌러야 아이들에게 반영돼요.</p>' +
+    '<p class="small"><a class="btn ghost sm" href="https://chatgpt.com/space/page_f400cb45e494819199f5bd523d589566" target="_blank" rel="noopener">GPT 스크립트 도우미 (선생님용) ↗</a> 학생 화면에는 보이지 않아요.</p>' +
+    '<div class="row sec" style="margin-top:12px">' + S.draft.venues.map((x) => '<button class="btn sm ' + (x.id === v.id ? "" : "ghost") + '" data-ev="' + esc(x.id) + '">' + esc(x.name) + "</button>").join("") +
+    '<form class="row" id="addv"><input type="text" name="nm" placeholder="새 장소 이름" aria-label="새 장소 이름"><button class="btn ghost sm">이 장소를 복사해 새로 만들기</button></form></div>' +
+    (ws.length ? '<ul class="warns sec" style="margin-top:14px">' + ws.map((w) => "<li>" + esc(w) + "</li>").join("") + "</ul>" : "") +
+    '<div class="tgrid sec"><div class="list">' + sessionsOf(v).map((s) =>
+      '<div class="sess" data-n="' + s.n + '"><div class="shead"><span class="nn">' + s.n + '</span><input type="text" data-f="title" value="' + esc(s.title) + '" aria-label="' + s.n + '차시 제목"><input type="date" data-f="date" value="' + esc(s.date || "") + '" aria-label="수업 날짜"><input type="text" data-f="spell" value="' + esc(s.spell || "") + '" placeholder="' + (s.spellHash ? "주문(그대로 유지)" : "마법 주문") + '" aria-label="마법 주문"><button class="btn ghost sm" data-del="' + s.n + '" aria-label="' + s.n + '차시 삭제">삭제</button></div>' +
+      '<div class="drop olist" data-n="' + s.n + '">' + s.blocks.map((e, i) => slotHTML(s, i) + rowHTML(s, e, i, stOf)).join("") + slotHTML(s, s.blocks.length) + "</div></div>").join("") +
+    '<button class="btn ghost" data-adds>+ 차시 추가</button></div>' +
+    '<aside class="store"><h3>블록 창고</h3><p class="small" style="margin:0">점선 = 제작 중 (학생에게 안 보임). 태그를 누르면 바뀌어요.</p>' +
+    ["jump", "escape", "tower"].map((p) => '<div class="grp"><b>' + esc(PROJ[p]) + "</b>" + S.order.filter((id) => S.blocks[id].project === p).map((id) =>
+      '<div class="sbk ' + (stOf(id) === "done" ? "" : "draft") + '" draggable="true" data-id="' + esc(id) + '"><span>' + esc(S.blocks[id].title) + '</span><span class="row" style="gap:4px"><button class="tg" data-st="' + esc(id) + '">' + (stOf(id) === "done" ? "완성" : "제작 중") + '</button><select data-put="' + esc(id) + '" aria-label="넣을 차시" class="tg"><option value="">넣기</option>' + sessionsOf(v).map((s) => '<option value="' + s.n + '">' + s.n + "차시</option>").join("") + "</select></span></div>").join("") + "</div>").join("") +
+    "</aside></div>" + cardPanel(v) +
+    '<div class="savebar"><span class="small" id="sv">' + (S.dirty ? "저장 안 한 변경이 있어요" : (S.savedAt ? "초안 저장됨 · " + esc(S.savedAt) : "저장된 초안 없음")) + (S.pub ? " · 학생 화면 게시: " + esc(S.pub.at || "") + (S.pub.savedAt === S.savedAt ? " ✓ 최신" : " (게시 필요)") : "") + '</span><span class="row"><button class="btn ghost sm" data-undo ' + (S.hist.length ? "" : "disabled") + '>되돌리기</button><button class="btn sm" data-save>초안 저장</button><button class="btn ghost sm" data-publish>학생 화면에 게시</button></span></div><div class="msg" id="tmsg" role="status"></div></main>';
+  return h;
+}
+function cardPanel(v) {
+  const ses = sessionsOf(v), groups = {};
+  allCards().forEach((c) => { const st = cardState(v, c.id), k = st.s == null ? "x" : st.s; (groups[k] = groups[k] || []).push(c); });
+  const keys = Object.keys(groups).filter((k) => k !== "x").map(Number).sort((a, b) => a - b).concat(groups.x ? ["x"] : []);
+  const row = (c) => {
+    const st = cardState(v, c.id), home = cardHome(v, c.id);
+    return '<div class="crow' + (st.on === "open" ? " is-open" : "") + '"><span><b>' + (c.kind === "script" ? "📜 " : "✨ ") + esc(c.name) + "</b>" + (c.kind === "script" ? ' <small class="small">' + esc(c.title) + "</small>" : "") + "</span>" +
+      '<select class="tg" data-cs="' + esc(c.id) + '" aria-label="' + esc(c.name) + ' 여는 차시"><option value="">차시 없음</option>' +
+      ses.map((x) => '<option value="' + x.n + '"' + (st.s === x.n ? " selected" : "") + ">" + x.n + "차시" + (home === x.n ? " (배우는 날)" : "") + "</option>").join("") + "</select>" +
+      '<span class="seg"><button class="tg' + (st.on === "open" ? " on" : "") + '" data-co="' + esc(c.id) + '|open">열림</button><button class="tg' + (st.on !== "open" ? " on off" : "") + '" data-co="' + esc(c.id) + '|off">닫힘</button></span></div>';
+  };
+  return '<section class="card sec cpanel"><h2>마법 카드 — 어느 차시에 열까?</h2><p class="small">카드는 모두 <b>닫힘</b>으로 시작해요. 수업 전날 그 차시 카드를 <b>열림</b>으로 바꾸고 [초안 저장]을 누르면, 아이들이 그 차시 주문을 넣을 때 한꺼번에 보여요. 카드를 다른 차시로 옮기려면 차시를 바꿔요.</p>' +
+    keys.map((k) => {
+      const list = groups[k], n = list.filter((c) => cardState(v, c.id).on === "open").length, s = ses.find((x) => x.n === k);
+      return '<div class="cgrp"><div class="cgh"><b>' + (k === "x" ? "차시 없음" : k + "차시" + (s ? " · " + esc(s.title) : "")) + '</b><span class="small">열림 ' + n + " / " + list.length + "</span>" +
+        (k === "x" ? "" : '<span class="seg"><button class="tg" data-cgo="' + k + '|open">이 차시 모두 열림</button><button class="tg" data-cgo="' + k + '|off">모두 닫힘</button></span>') + "</div>" +
+        '<div class="ctab">' + list.map(row).join("") + "</div></div>";
+    }).join("") + "</section>";
+}
+function setCard(cid, k, val) {
+  const v = edVenue(); pushHist();
+  v.cards = v.cards || {};
+  const cur = v.cards[cid] || {};
+  if (k === "on" && cur.s == null) cur.s = cardHome(v, cid);
+  cur[k] = val; v.cards[cid] = cur; route();
+}
+async function loadTeacher() {
+  const d = await S.db.doc("teacher/draft").get();
+  if (d.exists && d.data().json) { S.draft = JSON.parse(d.data().json); S.savedAt = d.data().savedAt || ""; }
+  if (!S.draft) { S.draft = deep(S.cur); S.draft.venues.forEach((v) => v.sessions.forEach((s) => (s.spell = ""))); }
+  S.draft.status = S.draft.status || {};
+  S.edVenue = S.venue;
+  const pd = await S.db.doc("teacher/published").get();
+  if (pd.exists) S.pub = pd.data();
+  const q = await S.db.collection("teacher").get();
+  q.docs.forEach((d) => { if (d.id.indexOf("note-") === 0) S.notes[d.id.slice(5)] = d.data(); });
+}
+async function saveDraft() {
+  const m = $("#tmsg");
+  try {
+    const at = new Date().toLocaleString("ko-KR");
+    await S.db.doc("teacher/draft").set({ json: JSON.stringify(S.draft), savedAt: at });
+    S.savedAt = at; S.dirty = false; m.className = "msg good"; m.textContent = "초안을 저장했어요. 학생에게 보여 주려면 [학생 화면에 게시]를 눌러 주세요.";
+    $("#sv").textContent = "초안 저장됨 · " + at;
+  } catch (e) { m.className = "msg bad"; m.textContent = "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요."; }
+}
+async function publishDraft() {
+  const m = $("#tmsg");
+  if (!S.db || !S.db.publish) { m.className = "msg bad"; m.textContent = "GitHub 연결 상태를 확인해 주세요."; return; }
+  if (S.dirty || !S.savedAt) { m.className = "msg bad"; m.textContent = "먼저 초안을 저장해 주세요."; return; }
+  m.className = "msg"; m.textContent = "학생 화면에 게시하는 중…";
+  try {
+    const published = await S.db.publish(S.draft, sha);
+    const status = { at: new Date().toLocaleString("ko-KR"), savedAt: S.savedAt };
+    await S.db.doc("teacher/published").set(status);
+    S.cur = published; S.pub = status;
+    m.className = "msg good"; m.textContent = "GitHub에 게시했어요. 학생 화면에 보이기까지 잠시 걸릴 수 있어요.";
+    $("#sv").textContent = "초안 저장됨 · " + S.savedAt + " · 학생 화면 게시: " + status.at + " ✓ 최신";
+  } catch (e) { m.className = "msg bad"; m.textContent = "게시하지 못했어요. " + e.message; }
+}
+/* 선생님 · 차시 순서표 한 줄 */
+function rowHTML(s, e, i, stOf) {
+  const nt = noteOf(e), id = bid(e), b = id && S.blocks[id];
+  if (!nt && !b) return "";
+  if (nt && S.edit && S.edit.n === s.n && S.edit.i === i) {
+    return '<form class="orow onote-ed" data-n="' + s.n + '" data-i="' + i + '"><span class="on">' + (i + 1) + '</span><div class="ofields"><input type="text" name="t" value="' + esc(nt.t) + '" aria-label="활동 이름" required><textarea name="d" rows="2" aria-label="설명">' + esc(nt.d || "") + '</textarea></div><span class="oa"><button class="tg on">저장</button><button type="button" class="tg" data-ecancel>취소</button></span></form>';
+  }
+  const others = sessionsOf(edVenue()).filter((x) => x.n !== s.n);
+  const label = nt ? '<span class="chip act">선생님 활동</span> ' + esc(nt.t) : (isRev(e) ? '<span class="chip rev">🔁 복습</span> ' : "") + esc(b.title);
+  const cls = nt ? " actrow" : (isRev(e) ? " rev" : "") + (stOf(id) === "done" ? "" : " draft");
+  return '<div class="orow bc' + cls + '" draggable="true" data-id="' + esc(id || "") + '" data-from="' + s.n + '" data-i="' + i + '"><span class="on">' + (i + 1) + '</span><span class="ot">' + label + '</span><span class="oa">' +
+    '<button class="tg" data-up aria-label="위로" ' + (i === 0 ? "disabled" : "") + '>↑</button><button class="tg" data-dn aria-label="아래로" ' + (i === s.blocks.length - 1 ? "disabled" : "") + ">↓</button>" +
+    '<select class="tg" data-to aria-label="다른 차시로 옮기기"><option value="">차시 옮기기</option>' + others.map((x) => '<option value="' + x.n + '">' + x.n + "차시로</option>").join("") + "</select>" +
+    (nt ? '<button class="tg" data-edit>고치기</button>' : '<button class="tg' + (isRev(e) ? " on" : "") + '" data-rev aria-pressed="' + isRev(e) + '">복습</button>') +
+    '<button class="tg" data-dup>복제</button><button class="tg" data-rm aria-label="빼기">✕</button></span></div>';
+}
+function slotHTML(s, i) {
+  const p = S.pick;
+  if (p && p.n === s.n && p.i === i) return pickerHTML(s);
+  return '<button class="slot" data-slot="' + s.n + "|" + i + '">+ 여기에 넣기</button>';
+}
+function pickerHTML(s) {
+  const tab = S.pick.tab || "store";
+  const tabs = [["store", "블록 창고에서"], ["rev", "지난 차시 복습으로"], ["note", "직접 쓰기"]].map((x) => '<button type="button" class="tg' + (tab === x[0] ? " on" : "") + '" data-ptab="' + x[0] + '">' + x[1] + "</button>").join("");
+  let body, ok = true;
+  if (tab === "store") {
+    body = '<select name="bid" aria-label="넣을 블록">' + ["jump", "escape", "tower"].map((p) => '<optgroup label="' + esc(PROJ[p]) + '">' + S.order.filter((id) => S.blocks[id].project === p).map((id) => '<option value="' + esc(id) + '">' + esc(S.blocks[id].title) + "</option>").join("") + "</optgroup>").join("") + "</select>";
+  } else if (tab === "rev") {
+    const opts = [];
+    sessionsOf(edVenue()).filter((x) => x.n < s.n).forEach((x) => x.blocks.forEach((e) => { const id = bid(e); if (id && S.blocks[id] && !isRev(e)) opts.push('<option value="' + esc(id) + '">' + x.n + "차시 · " + esc(S.blocks[id].title) + "</option>"); }));
+    ok = opts.length > 0;
+    body = ok ? '<select name="bid" aria-label="복습할 블록">' + opts.join("") + "</select>" : '<span class="small">앞 차시에 넣은 블록이 아직 없어요.</span>';
+  } else {
+    body = '<input type="text" name="t" placeholder="활동 이름 (예: 친구 맵 구경하기)" aria-label="활동 이름" required><textarea name="d" rows="2" placeholder="아이 화면에 보일 설명 한두 줄 (비워도 돼요)" aria-label="설명"></textarea>';
+  }
+  return '<form class="picker" data-n="' + s.n + '" data-i="' + S.pick.i + '"><div class="row ptabs">' + tabs + '</div><div class="pbody">' + body + '</div><div class="row"><button class="btn sm" ' + (ok ? "" : "disabled") + '>이 자리에 넣기</button><button type="button" class="btn ghost sm" data-pclose>닫기</button></div></form>';
+}
+function moveBlock(id, from, idx, to, before) {
+  const v = edVenue(), src = from != null ? v.sessions.find((s) => s.n === from) : null, dst = v.sessions.find((s) => s.n === to);
+  if (!dst) return;
+  pushHist();
+  const ent = src ? src.blocks.splice(idx, 1)[0] : id;
+  let at = before == null ? dst.blocks.length : before;
+  if (src === dst && idx < at) at--;
+  dst.blocks.splice(Math.max(0, at), 0, ent);
+  S.pick = null; S.edit = null;
+  route();
+}
+
+/* ---------- 크게 보기 ---------- */
+let BIG = null;
+function bigOpen(id) { const b = S.blocks[id]; BIG = { b, i: -1 }; bigDraw(); $("#big").hidden = false; $("#big button").focus(); }
+function bigDraw() {
+  const { b, i } = BIG, n = b.steps.length, el = $("#big");
+  const body = i < 0 ? '<div class="bh">' + esc(b.title) + '</div><div class="bd">' + esc(b.goal || b.sub || "") + "</div>" : '<div class="bn">' + (i + 1) + '</div><div class="bh">' + esc(b.steps[i].t) + '</div><div class="bd">' + esc(b.steps[i].d || "") + "</div>";
+  el.innerHTML = '<div class="bt"><span class="jua" style="font-size:22px">' + esc(b.title) + " · " + (i + 1 > 0 ? i + 1 : 0) + " / " + n + '</span><button class="pill" data-bx>닫기</button></div><div class="bs">' + body + '</div><div class="bb"><button class="pill" data-bp ' + (i < 0 ? "disabled" : "") + '>← 이전</button><button class="pill on" data-bn ' + (i >= n - 1 ? "disabled" : "") + ">다음 →</button></div>";
+}
+function bigMove(d) { if (!BIG) return; BIG.i = Math.max(-1, Math.min(BIG.b.steps.length - 1, BIG.i + d)); bigDraw(); }
+function bigClose() { BIG = null; $("#big").hidden = true; }
+
+/* ---------- 라우터 ---------- */
+function route() {
+  const h = (location.hash || "#home").slice(1);
+  let html;
+  if (h === "home" || h === "") html = renderHome();
+  else if (/^s-\d+$/.test(h)) html = renderSession(parseInt(h.slice(2), 10));
+  else if (h.indexOf("b-") === 0) { const m = h.slice(2).split("@"); html = renderBlock(m[0], m[1] ? +m[1] : null); }
+  else if (h === "cards") html = renderCards();
+  else if (h === "check") html = renderCheck();
+  else if (h === "help") { location.replace("#check"); return; }
+  else if (h === "read") html = renderHelp();
+  else if (h === "teacher") html = renderTeacher();
+  else html = notFound();
+  $("#app").innerHTML = html;
+  $$(".topnav [data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === h));
+  if (h.indexOf("b-") === 0 && S.owner) drawNote(h.slice(2).split("@")[0]);
+  mountSims();
+  mountBuilds();
+  if (window.DMCoach) window.DMCoach.mount({ pool: coachPool, copy: copyText });
+  if (S.prefill && $("#ta")) { $("#ta").value = S.prefill; S.prefill = null; runCheck(""); }
+  mountDemos();
+}
+function mountBuilds() {
+  if (!window.DMBuild) return;
+  $$("[data-build]").forEach((el) => {
+    const b = S.blocks[el.dataset.build]; if (!b || !b.build) return;
+    const lis = Array.from(el.closest(".zone").querySelectorAll(".steps li"));
+    lis.forEach((li, i) => { li.tabIndex = 0; li.setAttribute("role", "button"); li.onclick = () => el.go(i); li.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.go(i); } }; });
+    el._onStep = (k) => lis.forEach((li, i) => { li.classList.toggle("cur", i === k); li.classList.toggle("done", i < k); });
+    window.DMBuild.mount(el, b);
+  });
+}
+function mountDemos() {
+  if (!window.DMDemo) return;
+  $$("[data-demo]").forEach((el) => { const f = window.DMDemo[el.dataset.demo]; if (f) f(el); });
+}
+function mountSims() {
+  if (!window.DMSim) return;
+  $$("[data-sim]").forEach((el) => {
+    const key = el.dataset.sim, [id, i] = key.split(":");
+    const b = S.blocks[id]; if (!b || !b.codes[+i]) return;
+    window.DMSim.mount(el, S.simCode[key] || b.codes[+i].code, { onChange: (c) => { S.simCode[key] = c; } });
+  });
+}
+function drawNote(id) {
+  const el = $("#tnote"), n = S.notes[id];
+  if (!el) return;
+  if (!n) { el.innerHTML = '<div class="note"><h3>선생님 메모</h3><p style="margin:0">이 블록에는 아직 메모가 없어요.</p></div>'; return; }
+  const part = (t, a) => a && a.length ? "<h3>" + t + '</h3><ul class="tips">' + a.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "";
+  el.innerHTML = '<div class="note">' + part("수업 전 점검", n.check) + part("순회 포인트", n.watch) + (n.qa && n.qa.length ? '<p class="small" style="margin:6px 0 0;color:#5b4300">퀴즈앤 문항 ' + n.qa.length + "개는 차시 화면에서 모아 볼 수 있어요.</p>" : "") + "</div>";
+}
+function copyText(t, btn, label) {
+  const done = () => { if (btn) { const o = btn.textContent; btn.textContent = label || "복사 완료!"; setTimeout(() => (btn.textContent = o), 1500); } };
+  const fall = () => { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) {} ta.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done).catch(fall); else fall();
+}
+function coachPool() {
+  const out = [];
+  Object.keys(S.blocks).forEach((id) => {
+    const b = S.blocks[id], s = sessionOfBlock(id);
+    if (!b.codes || !b.codes.length || !s || !isOpen(s) || (!S.preview && statusOf(id) !== "done")) return;
+    b.codes.forEach((c, i) => out.push({ key: id + ":" + i, bid: id, n: s.n, title: b.title, name: c.name, code: c.code, goal: b.goal }));
+  });
+  return out.sort((a, b) => a.n - b.n);
+}
+function runCheck(id, mode) {
+  const r = window.DMCheck.check($("#ta").value, S.cards);
+  const one = window.DMCoach ? window.DMCoach.pickOne(r.items) : null;
+  if (window.DMCoach) window.DMCoach.after(r, $("#ta").value, id || null, one, mode);
+  const ic = { err: "✕", warn: "!", ok: "✓" };
+  $("#res").innerHTML = window.DMCoach ? window.DMCoach.resultHTML(r, one, mode) : r.items.map((i) => '<li class="' + i.lv + '"><span class="ic" aria-hidden="true">' + ic[i.lv] + "</span><span>" + (i.line ? "<b>" + i.line + "번째 줄</b> · " : "") + esc(i.msg) + "</span></li>").join("");
+  const mine = $("#mysim");
+  if (mine && window.DMSim) { if (r.ok && r.frame) { mine.hidden = false; window.DMSim.mount(mine, $("#ta").value, {}); } else { mine.hidden = true; mine.innerHTML = ""; } }
+  if (id) { const c = LS.get("dm1:checked", []); if (c.indexOf(id) < 0) { c.push(id); LS.set("dm1:checked", c); $$("[data-copy]").forEach((b) => { b.disabled = false; b.textContent = "코드 복사"; }); } }
+}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("button,[data-q]");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.copy) { const [id, i] = d.copy.split(":"); copyText(S.simCode[d.copy] || S.blocks[id].codes[+i].code, t); }
+  else if (d.skel) copyText(d.skel === "1" ? SKEL1 : SKEL2, t);
+  else if ("run" in d) runCheck(d.run, d.mode || "fix");
+  else if (d.scopy) { const c = S.scriptMap[d.scopy]; if (c) copyText(c.code, t); }
+  else if (d.stry) { const c = S.scriptMap[d.stry]; if (c) { S.prefill = c.code; if (location.hash === "#check") route(); else location.hash = "#check"; } }
+  else if (d.ccopy) { const c = S.cards.find((x) => x.id === d.ccopy); if (c) copyText(cardCode(c), t); }
+  else if (d.ctry) { const c = S.cards.find((x) => x.id === d.ctry); if (c) { S.prefill = cardCode(c); if (location.hash === "#check") route(); else location.hash = "#check"; } }
+  else if (d.basic) { const a = LS.get("dm1:basic", []); a.push(d.basic); LS.set("dm1:basic", a); route(); }
+  else if (d.q != null && d.o != null) {
+    const box = t.closest(".q"), right = d.o === d.a;
+    $$(".opts button", box).forEach((b) => b.classList.remove("right", "wrong"));
+    t.classList.add(right ? "right" : "wrong");
+    if (!right) { const rb = $$(".opts button", box)[+d.a]; if (rb) rb.classList.add("right"); }
+    const w = $(".why", box); w.hidden = false; w.textContent = (right ? "정답! " : "아쉬워요. ") + w.textContent.replace(/^(정답! |아쉬워요\. )/, "");
+  }
+  else if (d.big) bigOpen(d.big);
+  else if ("bx" in d) bigClose();
+  else if ("bp" in d) bigMove(-1);
+  else if ("bn" in d) bigMove(1);
+  else if (d.copyqa) {
+    const s = sessionsOf(venueObj(S.venue)).find((x) => x.n === +d.copyqa), lines = [];
+    s.blocks.map(bid).filter(Boolean).forEach((id) => ((S.notes[id] && S.notes[id].qa) || []).forEach((q) => lines.push(q.q + "\t" + q.o.join("\t") + "\t정답: " + q.o[q.a])));
+    copyText(lines.map((l, i) => i + 1 + ". " + l).join("\n"), t);
+  }
+  /* 선생님 */
+  else if (d.ev) { S.edVenue = d.ev; route(); }
+  else if (d.co) { const k = d.co.lastIndexOf("|"); setCard(d.co.slice(0, k), "on", d.co.slice(k + 1)); }
+  else if (d.cgo) {
+    const [n, m] = d.cgo.split("|"), v = edVenue(); pushHist(); v.cards = v.cards || {};
+    allCards().forEach((c) => { if (cardState(v, c.id).s === +n) { const cur = v.cards[c.id] || {}; cur.on = m; cur.s = +n; v.cards[c.id] = cur; } });
+    route();
+  }
+  else if (d.st) { pushHist(); const cur = S.draft.status[d.st] || S.blocks[d.st].status; S.draft.status[d.st] = cur === "done" ? "draft" : "done"; route(); }
+  else if ("adds" in d) { pushHist(); const v = edVenue(), n = v.sessions.reduce((m, s) => Math.max(m, s.n), 0) + 1; v.sessions.push({ n, project: "tower", title: n + "차시", date: null, spell: "", blocks: [] }); route(); }
+  else if (d.del) {
+    if (t.dataset.sure !== "1") { t.dataset.sure = "1"; t.textContent = "정말 삭제?"; setTimeout(() => { if (t.isConnected) { t.dataset.sure = ""; t.textContent = "삭제"; } }, 3000); return; }
+    pushHist(); const v = edVenue(); v.sessions = v.sessions.filter((s) => s.n !== +d.del); v.sessions.sort((a, b) => a.n - b.n).forEach((s, i) => (s.n = i + 1)); route();
+  }
+  else if (d.slot) { const [n, i] = d.slot.split("|"); S.pick = { n: +n, i: +i, tab: "store" }; S.edit = null; route(); }
+  else if (d.ptab) { if (S.pick) { S.pick.tab = d.ptab; route(); } }
+  else if ("pclose" in d) { S.pick = null; route(); }
+  else if ("ecancel" in d) { S.edit = null; route(); }
+  else if ("up" in d || "dn" in d || "rm" in d || "rev" in d || "dup" in d || "edit" in d) {
+    const row = t.closest(".orow"); if (!row) return;
+    const from = +row.dataset.from, i = +row.dataset.i, ss = edVenue().sessions.find((s) => s.n === from), L = ss.blocks;
+    if ("edit" in d) { S.edit = { n: from, i }; S.pick = null; route(); return; }
+    pushHist(); S.pick = null; S.edit = null;
+    if ("rm" in d) L.splice(i, 1);
+    else if ("up" in d) { if (i > 0) L.splice(i - 1, 0, L.splice(i, 1)[0]); }
+    else if ("dn" in d) { if (i < L.length - 1) L.splice(i + 1, 0, L.splice(i, 1)[0]); }
+    else if ("rev" in d) { const id = bid(L[i]); L[i] = isRev(L[i]) ? id : { id, review: true }; }
+    else if ("dup" in d) { const e = L[i]; L.splice(i + 1, 0, noteOf(e) ? deep(e) : { id: bid(e), review: true }); }
+    route();
+  }
+  else if ("undo" in d) { if (S.hist.length) { S.draft = JSON.parse(S.hist.pop()); S.dirty = true; route(); } }
+  else if ("save" in d) saveDraft();
+  else if ("publish" in d) publishDraft();
+});
+document.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === "admin-login") {
+    const m = $("#login-msg");
+    m.className = "msg"; m.textContent = "GitHub에 연결하는 중…";
+    try {
+      const db = await window.GitHubAdmin.connect(f.elements.token.value);
+      f.elements.token.value = "";
+      S.db = db;
+      await loadTeacher();
+      S.owner = true;
+      $("#tbtn").hidden = false;
+      route();
+    } catch (err) {
+      S.db = null; S.owner = false; S.draft = null;
+      f.elements.token.value = "";
+      m.className = "msg bad"; m.textContent = err.message || "연결하지 못했어요.";
+    }
+  } else if (f.classList.contains("spell")) {
+    const n = +f.dataset.n, s = sessionsOf(venueObj(S.venue)).find((x) => x.n === n), m = $("#smsg"), w = f.w.value;
+    const hv = await sha(w);
+    if (hv && s.spellHash && hv === s.spellHash) { const o = opened(); o.push(n); LS.set("dm1:open:" + S.venue, o); route(); }
+    else { m.className = "msg bad"; m.textContent = hv ? "주문이 달라요. 칠판을 다시 봐요!" : "이 브라우저에서는 주문을 확인할 수 없어요. 선생님께 말해요."; }
+  } else if (f.classList.contains("picker")) {
+    const n = +f.dataset.n, i = +f.dataset.i, ss = edVenue().sessions.find((x) => x.n === n), tab = (S.pick && S.pick.tab) || "store";
+    let ent = null;
+    if (tab === "note") { const tt = f.elements.t.value.trim(); if (tt) ent = { note: { t: tt, d: f.elements.d.value.trim() } }; }
+    else if (f.elements.bid && f.elements.bid.value) ent = tab === "rev" ? { id: f.elements.bid.value, review: true } : f.elements.bid.value;
+    if (!ent || !ss) return;
+    pushHist(); ss.blocks.splice(i, 0, ent); S.pick = null; route();
+  } else if (f.classList.contains("onote-ed")) {
+    const n = +f.dataset.n, i = +f.dataset.i, ss = edVenue().sessions.find((x) => x.n === n), tt = f.elements.t.value.trim();
+    if (!ss || !tt) return;
+    pushHist(); ss.blocks[i] = { note: { t: tt, d: f.elements.d.value.trim() } }; S.edit = null; route();
+  } else if (f.id === "addv") {
+    const nm = f.nm.value.trim(); if (!nm) return;
+    pushHist(); const v = deep(edVenue()); v.id = "v" + Date.now().toString(36); v.name = nm; v.note = ""; v.sessions.forEach((s) => { s.date = null; }); S.draft.venues.push(v); S.edVenue = v.id; route();
+  }
+});
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.id === "venue") { S.venue = t.value; LS.set("dm1:venue", S.venue); route(); }
+  else if (t.id === "pv") { S.preview = t.checked; }
+  else if (t.dataset.chk) { const a = $$('[data-chk="' + t.dataset.chk + '"]').filter((x) => x.checked).map((x) => +x.value); LS.set("dm1:chk:" + t.dataset.chk, a); }
+  else if (t.dataset.f) { const n = +t.closest(".sess").dataset.n, s = edVenue().sessions.find((x) => x.n === n); pushHist(); s[t.dataset.f] = t.value || (t.dataset.f === "date" ? null : ""); $("#sv").textContent = "저장 안 한 변경이 있어요"; }
+  else if (t.dataset.cs) { setCard(t.dataset.cs, "s", t.value ? +t.value : null); }
+  else if (t.dataset.put) { if (t.value) moveBlock(t.dataset.put, null, 0, +t.value, null); }
+  else if ("to" in t.dataset) { const row = t.closest(".orow"); if (row && t.value) moveBlock(null, +row.dataset.from, +row.dataset.i, +t.value, null); }
+});
+document.addEventListener("keydown", (e) => {
+  if (!BIG) return;
+  if (e.key === "ArrowRight") bigMove(1); else if (e.key === "ArrowLeft") bigMove(-1); else if (e.key === "Escape") bigClose();
+});
+let DRAG = null;
+document.addEventListener("dragstart", (e) => {
+  const c = e.target.closest && e.target.closest(".bc,.sbk"); if (!c) return;
+  DRAG = { id: c.dataset.id, from: c.dataset.from ? +c.dataset.from : null, i: c.dataset.i ? +c.dataset.i : 0 };
+  try { e.dataTransfer.setData("text/plain", c.dataset.id || "note"); e.dataTransfer.effectAllowed = "move"; } catch (x) {}
+});
+document.addEventListener("dragover", (e) => { const z = e.target.closest && e.target.closest(".drop"); if (z && DRAG) { e.preventDefault(); z.parentElement.classList.add("over"); } });
+document.addEventListener("dragleave", (e) => { const z = e.target.closest && e.target.closest(".drop"); if (z) z.parentElement.classList.remove("over"); });
+document.addEventListener("drop", (e) => {
+  const z = e.target.closest && e.target.closest(".drop"); if (!z || !DRAG) return;
+  e.preventDefault();
+  const before = e.target.closest(".bc"), sl = e.target.closest(".slot"), to = +z.dataset.n;
+  moveBlock(DRAG.id, DRAG.from, DRAG.i, to, before ? +before.dataset.i : (sl ? +sl.dataset.slot.split("|")[1] : null));
+  DRAG = null;
+});
+window.addEventListener("hashchange", () => { bigClose(); route(); window.scrollTo(0, 0); });
+
+/* ---------- 시작 ---------- */
+async function start() {
+  try {
+    const get = (u) => fetch(u, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
+    const [cards, blocks, cur, help] = await Promise.all([get("data/cards.json"), get("data/blocks.json"), get("data/curriculum.json"), get("data/help.json")]);
+    S.cards = cards; cards.forEach((c) => (S.cardMap[c.id] = c));
+    blocks.forEach((b) => { S.blocks[b.id] = b; S.order.push(b.id); });
+    blocks.forEach((b) => (b.codes || []).forEach((c, i) => { const sc = { kind: "script", id: "s-" + b.id + "-" + i, block: b.id, title: b.title, name: c.name, where: c.where, code: c.code }; S.scripts.push(sc); S.scriptMap[sc.id] = sc; }));
+    S.cur = cur; S.help = help;
+    CARDRE = [];
+    cards.forEach((c) => { c.lines.forEach((l) => CARDRE.push({ card: c, re: toRe(l), back: false })); });
+    cards.forEach((c) => { (c.back || []).forEach((l) => CARDRE.unshift({ card: c, re: new RegExp("^" + l.replace(/\s+/g, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), back: true })); });
+    const saved = LS.get("dm1:venue", null);
+    S.venue = cur.venues.some((v) => v.id === saved) ? saved : cur.venues[0].id;
+    $("#venue").innerHTML = cur.venues.map((v) => '<option value="' + esc(v.id) + '">' + esc(v.name) + "</option>").join("");
+    $("#venue").value = S.venue;
+    route();
+  } catch (err) {
+    $("#app").innerHTML = '<main class="wrap"><h1>잠깐 문제가 생겼어요</h1><p>새로 고침을 해 보세요. 그래도 안 되면 선생님께 말해요.</p></main>';
+    return;
+  }
+  try {
+    if (window.claude && typeof window.claude.use === "function") {
+      const user = await window.claude.use("user");
+      S.owner = user ? !!(await user.isOwner()) : false;
+      if (S.owner) {
+        S.db = await window.claude.use("db");
+        $("#tbtn").hidden = false;
+        if (S.db) { await loadTeacher(); }
+        route();
+      }
+    }
+  } catch (e) {}
+}
+start();
+}
