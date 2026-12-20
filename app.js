@@ -23,7 +23,7 @@ const venueObj = (id) => S.cur.venues.find((v) => v.id === id) || S.cur.venues[0
 const sessionsOf = (v) => (v.sessions || []).slice().sort((a, b) => a.n - b.n);
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const opened = () => LS.get("dm1:open:" + S.venue, []);
-const isOpen = (s) => S.preview || S.owner || opened().indexOf(s.n) >= 0 || (!!s.date && today() > s.date);
+const isOpen = (s) => s.open===true || S.preview || S.owner || opened().indexOf(s.n) >= 0 || (!!s.date && today() > s.date);
 /* 차시 안 한 줄 = "블록id" | {id, review:true} 복습 | {note:{t,d}} 선생님이 직접 쓴 활동 */
 const bid = (e) => typeof e === "string" ? e : (e && e.id) || null;
 const isRev = (e) => !!(e && typeof e === "object" && e.review);
@@ -172,7 +172,7 @@ function renderHome() {
   }).join("");
   const range = (p) => { const l = ss.filter((s) => s.project === p); return l.length ? l[0].n + (l.length > 1 ? "~" + l[l.length - 1].n : "") + "차시" : ""; };
   return '<section class="sky"><div class="wrap skygrid"><div class="intro">' +
-    "<h1>오늘은 몇 층까지 올라갈까?</h1><p>1층부터 한 층씩 쌓아 올려요. 봉인된 층은 수업 시간에 배우는 마법 주문으로 열려요." + (v.note ? " " + esc(v.note) : "") + "</p>" +
+    '<p class="class-kicker">'+esc(DMClassModel.courseTitle(v)+' · '+v.name)+'</p>'+"<h1>오늘은 몇 층까지 올라갈까?</h1><p>1층부터 한 층씩 쌓아 올려요."+(ss.every(s=>s.open===true)?' 오늘 배울 차시를 선생님과 골라요.':' 봉인된 층은 수업 시간에 배우는 마법 주문으로 열려요.') + (v.note ? " " + esc(v.note) : "") + "</p>" +
     '<ul class="key">' +
     ["jump", "escape", "tower"].filter((p) => range(p)).map((p) => '<li><i style="background:var(--' + p + ')"></i>' + esc(PROJ[p]) + " <small>" + range(p) + "</small></li>").join("") +
     '<li><i class="k-seal"></i>봉인 <small>주문을 넣으면 열려요</small></li><li><i class="k-prep"></i>공사 중 <small>선생님이 만들고 있어요</small></li></ul></div>' +
@@ -354,7 +354,7 @@ function renderTeacher() {
     '<p class="small">차시마다 수업 순서대로 위에서 아래로 놓여요. <b>↑ ↓</b> 순서 바꾸기 · <b>[차시 옮기기]</b> 다른 차시로 보내기 · <b>[+ 여기에 넣기]</b> 줄 사이에 블록, 지난 차시 복습, 직접 쓴 활동 넣기. 끌어다 놓아도 돼요. [초안 저장]은 선생님만 볼 수 있고, [학생 화면에 게시]를 눌러야 아이들에게 반영돼요.</p>' +
     '<p class="small"><a class="btn ghost sm" href="https://chatgpt.com/space/page_f400cb45e494819199f5bd523d589566" target="_blank" rel="noopener">GPT 스크립트 도우미 (선생님용) ↗</a> 학생 화면에는 보이지 않아요.</p>' +
     '<div class="row sec" style="margin-top:12px">' + S.draft.venues.map((x) => '<button class="btn sm ' + (x.id === v.id ? "" : "ghost") + '" data-ev="' + esc(x.id) + '">' + esc(x.name) + "</button>").join("") +
-    '<form class="row" id="addv"><input type="text" name="nm" placeholder="새 장소 이름" aria-label="새 장소 이름"><button class="btn ghost sm">이 장소를 복사해 새로 만들기</button></form></div>' +
+    '<form class="row" id="addv"><input type="text" name="nm" maxlength="80" placeholder="새 반 이름" aria-label="새 반 이름"><button class="btn ghost sm">이 구성을 반별로 복사</button></form></div>' +
     (ws.length ? '<ul class="warns sec" style="margin-top:14px">' + ws.map((w) => "<li>" + esc(w) + "</li>").join("") + "</ul>" : "") +
     '<div class="tgrid sec"><div class="list">' + sessionsOf(v).map((s) =>
       '<div class="sess" data-n="' + s.n + '"><div class="shead"><span class="nn">' + s.n + '</span><input type="text" data-f="title" value="' + esc(s.title) + '" aria-label="' + s.n + '차시 제목"><input type="date" data-f="date" value="' + esc(s.date || "") + '" aria-label="수업 날짜"><input type="text" data-f="spell" value="' + esc(s.spell || "") + '" placeholder="' + (s.spellHash ? "주문(그대로 유지)" : "마법 주문") + '" aria-label="마법 주문"><button class="btn ghost sm" data-del="' + s.n + '" aria-label="' + s.n + '차시 삭제">삭제</button></div>' +
@@ -424,6 +424,14 @@ async function saveClassPlan(venueId,n,blocks,expected) {
   await S.db.doc('teacher/draft').set({json:JSON.stringify(next),savedAt:at});
   S.draft=next;S.savedAt=at;S.dirty=false;
   return {draft:next,savedAt:at};
+}
+async function saveClassCopy(sourceId,id,name,expected){
+  if(!S.owner||!S.db)throw Error('먼저 수업관리에서 연결해 주세요.');
+  const next=DMClassModel.copyClass(S.draft||S.cur,sourceId,id,name,expected);
+  const at=new Date().toLocaleString('ko-KR');
+  await S.db.doc('teacher/draft').set({json:JSON.stringify(next),savedAt:at});
+  S.draft=next;S.savedAt=at;S.dirty=false;
+  return {draft:next,savedAt:at,id};
 }
 async function publishClassPlan() {
   if(!S.owner||!S.db)throw Error('먼저 GitHub에 연결해 주세요.');
@@ -530,7 +538,7 @@ function route() {
   else if (h.startsWith('screen/')) html = '<main id="class-screen"></main>';
   else html = notFound();
   $("#app").innerHTML = html;
-  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, owner:S.owner, savePlan:saveClassPlan,publishPlan:publishClassPlan }); return; }
+  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, owner:S.owner, savePlan:saveClassPlan,copyClass:saveClassCopy,publishPlan:publishClassPlan }); return; }
   if (h.startsWith('screen/')) { DMClassroom.screen($('#class-screen'),h.slice(7)); return; }
   $$(".topnav [data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === h));
   // 비공개 메모는 강사 수업 도구에만 표시한다.
@@ -694,12 +702,12 @@ document.addEventListener("submit", async (e) => {
     pushHist(); ss.blocks[i] = { note: window.DMCustom.normalize({...ss.blocks[i].note,t:tt,d:f.elements.d.value.trim()}) }; S.edit = null; route();
   } else if (f.id === "addv") {
     const nm = f.nm.value.trim(); if (!nm) return;
-    pushHist(); const v = deep(edVenue()); v.id = "v" + Date.now().toString(36); v.name = nm; v.note = ""; v.sessions.forEach((s) => { s.date = null; }); S.draft.venues.push(v); S.edVenue = v.id; route();
+    try{const v=edVenue(),id='class-'+Date.now().toString(36),next=DMClassModel.copyClass(S.draft,v.id,id,nm,JSON.stringify(v));pushHist();S.draft=next;S.edVenue=id;route();}catch(err){$('#tmsg').textContent=err.message;}
   }
 });
 document.addEventListener("change", (e) => {
   const t = e.target;
-  if (t.id === "venue") { S.venue = t.value; LS.set("dm1:venue", S.venue); route(); }
+  if (t.id === "venue") { S.venue = t.value; LS.set("dm1:venue", S.venue); const u=new URL(location.href);u.searchParams.set('class',S.venue);u.hash='home';history.replaceState(null,'',u);route(); }
   else if (t.id === "pv") { S.preview = t.checked; }
   else if (t.dataset.chk) { const a = $$('[data-chk="' + t.dataset.chk + '"]').filter((x) => x.checked).map((x) => +x.value); LS.set("dm1:chk:" + t.dataset.chk, a); }
   else if (t.dataset.f) { const n = +t.closest(".sess").dataset.n, s = edVenue().sessions.find((x) => x.n === n); pushHist(); s[t.dataset.f] = t.value || (t.dataset.f === "date" ? null : ""); $("#sv").textContent = "저장 안 한 변경이 있어요"; }
@@ -741,9 +749,9 @@ async function start() {
     CARDRE = [];
     cards.forEach((c) => { c.lines.forEach((l) => CARDRE.push({ card: c, re: toRe(l), back: false })); });
     cards.forEach((c) => { (c.back || []).forEach((l) => CARDRE.unshift({ card: c, re: new RegExp("^" + l.replace(/\s+/g, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), back: true })); });
-    const saved = LS.get("dm1:venue", null);
+    const saved = new URLSearchParams(location.search).get('class') || LS.get("dm1:venue", null);
     S.venue = cur.venues.some((v) => v.id === saved) ? saved : cur.venues[0].id;
-    $("#venue").innerHTML = cur.venues.map((v) => '<option value="' + esc(v.id) + '">' + esc(v.name) + "</option>").join("");
+    $("#venue").innerHTML = cur.venues.map((v) => '<option value="' + esc(v.id) + '">' + esc(DMClassModel.courseTitle(v)+' · '+v.name) + "</option>").join("");
     $("#venue").value = S.venue;
     route();
   } catch (err) {

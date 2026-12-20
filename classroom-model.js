@@ -62,7 +62,23 @@
     }
     return {value,changed};
   }
-  const model = { publicBlock, queue, entries, move, duplicateCustom, editSession, payload, upgradeLesson6 };
+  function courseId(v){return v.courseId||'integrated-12';}
+  function courseTitle(v){return v.courseTitle||'종합 12차시';}
+  function courses(venues){return [...new Map(venues.map(v=>[courseId(v),{id:courseId(v),title:courseTitle(v)}])).values()];}
+  function copyClass(curriculum,sourceId,id,name,expected){
+    const source=curriculum.venues.find(v=>v.id===sourceId);
+    if(!source)throw Error('복사할 기본안이나 반을 찾을 수 없어요.');
+    if(JSON.stringify(source)!==expected)throw Error('원본이 변경됐어요. 최신 내용을 확인한 뒤 다시 복사해 주세요.');
+    name=String(name||'').trim();
+    if(!name||name.length>80)throw Error('반 이름은 1~80자로 입력해 주세요.');
+    if(curriculum.venues.some(v=>courseId(v)===courseId(source)&&v.name===name))throw Error('이 과정에 같은 반 이름이 있어요. 다른 이름을 적어 주세요.');
+    if(!/^[a-z0-9-]{1,100}$/.test(id)||curriculum.venues.some(v=>v.id===id))throw Error('새 반 식별자를 다시 만들어 주세요.');
+    const next=copy(curriculum),v=copy(source);
+    Object.assign(v,{id,name,courseId:courseId(source),courseTitle:courseTitle(source),kind:'class',copiedFrom:sourceId});
+    v.sessions.forEach(s=>{s.date=null;});
+    next.venues.push(v);return next;
+  }
+  const model = { publicBlock, queue, entries, move, duplicateCustom, editSession, payload, upgradeLesson6,courseId,courseTitle,courses,copyClass };
   if (typeof module !== 'undefined') module.exports = model;
   root.DMClassModel = model;
 })(typeof window === 'undefined' ? globalThis : window);
