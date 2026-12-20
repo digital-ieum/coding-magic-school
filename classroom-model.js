@@ -26,6 +26,13 @@
     const [item]=out.splice(i,1),j=before?out.findIndex(it=>it.key===before):out.length;
     out.splice(j<0?out.length:j,0,item);return out;
   }
+  function duplicateCustom(item,key,title) {
+    if(!item?.block?.id?.startsWith('note-'))throw Error('직접 만든 활동만 복사할 수 있어요.');
+    if(!key||key===item.key)throw Error('사본에는 새 식별자가 필요해요.');
+    const note=Custom.normalize(copy(item.block.custom||{t:item.block.title,d:item.block.goal||''}));
+    note.t=String(title||note.t.slice(0,115)+' (사본)').slice(0,120);
+    return {key,block:{id:'note-'+key,title:note.t,goal:note.d,steps:[],custom:note},review:false};
+  }
   function editSession(curriculum,venueId,n,blocks,expected) {
     const next=copy(curriculum),session=next.venues.find(v=>v.id===venueId)?.sessions.find(s=>s.n===Number(n));
     if(!session)throw Error('저장할 차시를 찾을 수 없어요.');
@@ -55,7 +62,7 @@
     }
     return {value,changed};
   }
-  const model = { publicBlock, queue, entries, move, editSession, payload, upgradeLesson6 };
+  const model = { publicBlock, queue, entries, move, duplicateCustom, editSession, payload, upgradeLesson6 };
   if (typeof module !== 'undefined') module.exports = model;
   root.DMClassModel = model;
 })(typeof window === 'undefined' ? globalThis : window);
