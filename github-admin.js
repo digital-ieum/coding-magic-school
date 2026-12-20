@@ -86,7 +86,7 @@
             session.spellHash = await hash(session.spell);
             if (!session.spellHash) throw new Error("이 브라우저에서 주문을 확인할 수 없어요.");
           }
-          delete session.spell;
+          delete session.spell;if(session.blocks)session.blocks=session.blocks.map(e=>{if(typeof e==='string')return e;const clean={...e};delete clean.guide;return clean;});
         }
       }
       await this.put(publicRepo, "data/curriculum.json", published, "학생용 차시 구성 게시");

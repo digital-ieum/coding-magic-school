@@ -54,18 +54,25 @@
     const item=index==null?null:items[index];
     if(item&&!item.block.id.startsWith('note-'))return;
     const n=DMCustom.normalize(item?.block.custom||{t:item?.block.title||'',d:item?.block.goal||''});
-    const fields=[['t','활동 제목',1],['d','설명 · 아이들에게 설명할 내용',5],['demo','시범 · 보여줄 순서와 예상 결과',5],['code','시범 코드 · 필요한 경우에만 입력',6],['review','복습 · 아이들에게 물어볼 질문',3],['answer','복습 답 · 답 보여주기를 누르면 표시',3],['min','추가 미션 · 도움받아 시작',3],['basic','추가 미션 · 혼자 해 보기',3],['chal','추가 미션 · 새롭게 도전',3]];
+    const fields=[['t','활동 제목',1],['d','설명 · 아이들에게 설명할 내용',5],['demo','시범 요약 · 단계별 시범이 비어 있을 때 표시',5],['demoSteps','단계별 시범 · 한 줄에 고를 것 | 할 일 | 확인',8],['start','학생용 시작 조건 · 이전에 필요한 것',3],['words','복사할 이름 · 한 줄에 하나',3],['code','시범 코드 · 필요한 경우에만 입력',6],['review','복습 · 아이들에게 물어볼 질문',3],['answer','복습 답 · 답 보여주기를 누르면 표시',3],['min','추가 미션 · 도움받아 시작',3],['basic','추가 미션 · 혼자 해 보기',3],['chal','추가 미션 · 새롭게 도전',3]];
     const dialog=document.createElement('dialog');dialog.className='custom-editor';
     dialog.innerHTML='<h2 id="custom-editor-heading">'+(item?'내 활동 수정':'직접 만든 활동 넣기')+'</h2><p>설명·시범·복습·추가 미션을 채워 주세요. 입력한 내용은 게시하면 학생도 볼 수 있어요.</p><form>'+fields.map(([key,label,rows])=>'<label>'+label+(rows===1?'<input name="'+key+'" maxlength="'+DMCustom.fields[key]+'" required value="'+esc(item?n[key]||'':key==='t'?'':n[key]||'')+'">':'<textarea name="'+key+'" rows="'+rows+'" maxlength="'+DMCustom.fields[key]+'"'+(key==='code'?' spellcheck="false"':'')+'>'+esc(n[key]||'')+'</textarea>')+'</label>').join('')+'<p class="small">비워 둔 화면은 준비 중 안내가 표시돼요. 시범 코드는 자동 실행하지 않고 복사해서 Studio에서 확인해요.</p><div class="custom-editor-actions"><button type="button" class="btn ghost" data-custom-cancel>취소</button><button class="btn">'+(item?'수정 적용':'활동 넣기')+'</button></div></form>';
     dialog.setAttribute('aria-labelledby','custom-editor-heading');document.body.append(dialog);
     dialog.querySelector('[data-custom-cancel]').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
     dialog.querySelector('form').onsubmit=e=>{e.preventDefault();e.stopPropagation();const form=e.target,raw=Object.fromEntries(fields.map(([k])=>[k,form.elements[k].value.trim()]));if(!raw.t)return;const note=DMCustom.normalize(raw);remember();
       const key=item?.key||'custom-'+Date.now(),id=item?.block.id||'note-'+Date.now();
-      const next={key,block:{id,title:note.t,goal:note.d,steps:[],custom:note},review:false};
+      const next={key,block:{id,title:note.t,goal:note.d,steps:[],custom:note,guide:item?.block.guide||''},review:false};
       if(item){items[index]=next;selected=index;}else{const at=items.length?selected+1:0;items.splice(at,0,next);selected=at;}
       view=freshView();message='활동 내용을 적용했어요. 내 컴퓨터에 남기려면 초안을 저장하고, 학생에게 공개하려면 게시해 주세요.';stash();dialog.close();draw();send();
     };
     dialog.showModal();dialog.querySelector('input').focus();
+  }
+  function editGuide(){
+    if(!ctx.owner)return;
+    const item=items[selected],dialog=document.createElement('dialog');dialog.className='custom-editor';
+    dialog.innerHTML='<h2>강사 전용 안내</h2><p>초안에만 저장되며 학생 게시·수업용 화면에는 포함되지 않아요.</p><form><label>준비·순회·중단·이어 하기<textarea rows="16" maxlength="12000">'+esc(item.block.guide||'')+'</textarea></label><button type="button" class="btn ghost" data-cancel>취소</button><button class="btn">안내 적용</button></form>';
+    document.body.append(dialog);dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
+    dialog.querySelector('form').onsubmit=e=>{e.preventDefault();remember();items[selected]={...item,block:{...item.block,guide:dialog.querySelector('textarea').value.trim()}};stash();message='강사 안내를 적용했어요. 초안을 저장해 주세요.';dialog.close();draw();};dialog.showModal();
   }
   let copySequence=0;
   function rememberVenue(){ctx.selectClass?.(venue.id);try{localStorage.setItem('dm-class-selected-venue',venue.id);}catch{}}
@@ -196,12 +203,13 @@
     if(!b)return '';
     if(!ctx.owner)return '<div class="class-private"><p>수업 진행은 바로 사용할 수 있어요. 비공개 강사 메모와 정답을 보려면 <a href="#teacher-edit">GitHub에 연결</a>해 주세요.</p></div>';
     const n=ctx.notes[b.id]||{};
+    const guide=items[selected]?.block.guide||'';
     const part=(title,a)=>a?.length?'<h3>'+title+'</h3>'+list(a):'';
-    return '<details class="class-private"><summary>강사 메모 · 학생용 창에 표시되지 않아요</summary>'+part('수업 전 점검',n.check)+part('순회 포인트',n.watch)+(n.qa?.length?'<h3>강사용 문항과 정답</h3>'+list(n.qa.map(q=>q.q+' → '+q.o[q.a])):'')+'<p>확장 화면이 없으면 위의 ‘이 화면 크게 보여주기’를 사용하세요.</p></details>';
+    return '<details class="class-private"><summary>강사 메모 · 학생용 창에 표시되지 않아요</summary>'+button('강사 안내 수정','editguide')+(guide?'<p class="custom-text">'+esc(guide)+'</p>':'')+part('수업 전 점검',n.check)+part('순회 포인트',n.watch)+(n.qa?.length?'<h3>강사용 문항과 정답</h3>'+list(n.qa.map(q=>q.q+' → '+q.o[q.a])):'')+'<p>확장 화면이 없으면 위의 ‘이 화면 크게 보여주기’를 사용하세요.</p></details>';
   }
   function controls(b) {
     if(!b)return '';
-    if(b.custom){const c=view.mode==='review'&&b.custom.answer?button(view.reveal?'답 가리기':'답 보여주기','answer'):view.mode==='mission'?Object.entries(levels).map(([k,t])=>button(t,'level',k,view.level===k)).join(''):'';return '<div class="class-controls">'+c+'</div>';}
+    if(b.custom){const a=DMCustom.steps(b.custom),nav=view.mode==='demo'?button('이전 단계','step',Math.max(0,view.step-1))+'<span> '+(Math.min(view.step,a.length-1)+1)+' / '+a.length+' </span>'+button('다음 단계','step',Math.min(a.length-1,view.step+1)):'';const c=view.mode==='review'&&b.custom.answer?button(view.reveal?'답 가리기':'답 보여주기','answer'):view.mode==='mission'?Object.entries(levels).map(([k,t])=>button(t,'level',k,view.level===k)).join(''):'';return '<div class="class-controls">'+nav+c+'</div>';}
     let s='';
     if(view.mode==='explain') s=button('목표','step',0,view.step===0)+(b.steps||[]).map((st,i)=>button((i+1)+'. '+st.t,'step',i+1,view.step===i+1)).join('');
     if(view.mode==='demo' && !['health','escape','hint'].includes(b.comparison)) s=(b.codes||[]).map((c,i)=>button(c.name,'code',i,view.code===i)).join('')+(b.codes?.length?button('실행·멈춤','command','play')+button('밟으러 가기','command','walk'):'');
@@ -214,6 +222,7 @@
     const a=target.dataset.class,v=target.dataset.value;
     if(busy)return;
     if(a==='newcustom'||a==='editcustom'){editCustom(a==='newcustom'?null:Number(v));return;}
+    if(a==='editguide'){editGuide();return;}
     if(a==='copycustom'){copyCustom(Number(v));return;}
     if(a==='copyclass'){copyClassDialog();return;}
     if(a==='saveplan'||a==='publishplan'){
@@ -240,7 +249,7 @@
     else if(a==='restore'){remember();items.push(parked.splice(Number(v),1)[0]);selected=items.length-1;view=freshView();stash();}
     else if(a==='undo'){const prev=history.pop();if(!prev)return;items=prev.items;parked=prev.parked;selected=prev.selected;view=freshView();message='바로 전 순서로 되돌렸어요.';stash();}
     else if(a==='reset'){remember();items=M.queue(session,ctx.blocks);parked=[];selected=0;view=freshView();message='저장된 차시 구성으로 돌아왔어요.';stash();}
-    else if(a==='mode'){view.mode=v;view.reveal=false;}
+    else if(a==='mode'){view.mode=v;view.step=0;view.reveal=false;}
     else if(a==='step'||a==='code'||a==='question'){view[a]=Number(v);view.reveal=false;}
     else if(a==='answer')view.reveal=!view.reveal;
     else if(a==='level')view.level=v;

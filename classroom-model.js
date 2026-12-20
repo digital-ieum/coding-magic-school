@@ -12,13 +12,13 @@
   }
   function queue(session, blocks) {
     return (session.blocks || []).flatMap((entry, i) => {
-      if (entry && entry.note) {const note=Custom.normalize(entry.note);return [{key:'note-'+i,block:{id:'note-'+i,title:note.t,goal:note.d,steps:[],custom:note},review:false}];}
+      if (entry && entry.note) {const note=Custom.normalize(entry.note);return [{key:'note-'+i,block:{id:'note-'+i,title:note.t,goal:note.d,steps:[],custom:note,guide:String(entry.guide||'')},review:false}];}
       const id = typeof entry === 'string' ? entry : entry.id;
-      return blocks[id] ? [{ key: id + '-' + i, block: publicBlock(blocks[id]), review: !!entry.review }] : [];
+      return blocks[id] ? [{ key: id + '-' + i, block: {...publicBlock(blocks[id]),guide:String(entry.guide||'')}, review: !!entry.review }] : [];
     });
   }
   function entries(items) {
-    return items.map(it=>it.block.id.startsWith('note-')?{note:Custom.normalize(it.block.custom||{t:it.block.title,d:it.block.goal})}:it.review?{id:it.block.id,review:true}:it.block.id);
+    return items.map(it=>{const entry=it.block.id.startsWith('note-')?{note:Custom.normalize(it.block.custom||{t:it.block.title,d:it.block.goal})}:it.review?{id:it.block.id,review:true}:it.block.id;return it.block.guide?{...(typeof entry==='string'?{id:entry}:entry),guide:it.block.guide}:entry;});
   }
   function move(items, key, before) {
     const out=items.slice(),i=out.findIndex(it=>it.key===key);
@@ -31,7 +31,7 @@
     if(!key||key===item.key)throw Error('사본에는 새 식별자가 필요해요.');
     const note=Custom.normalize(copy(item.block.custom||{t:item.block.title,d:item.block.goal||''}));
     note.t=String(title||note.t.slice(0,115)+' (사본)').slice(0,120);
-    return {key,block:{id:'note-'+key,title:note.t,goal:note.d,steps:[],custom:note},review:false};
+    return {key,block:{id:'note-'+key,title:note.t,goal:note.d,steps:[],custom:note,guide:String(item.block.guide||'')},review:false};
   }
   function editSession(curriculum,venueId,n,blocks,expected) {
     const next=copy(curriculum),session=next.venues.find(v=>v.id===venueId)?.sessions.find(s=>s.n===Number(n));

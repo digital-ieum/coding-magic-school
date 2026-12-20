@@ -700,7 +700,7 @@ document.addEventListener("submit", async (e) => {
   } else if (f.classList.contains("onote-ed")) {
     const n = +f.dataset.n, i = +f.dataset.i, ss = edVenue().sessions.find((x) => x.n === n), tt = f.elements.t.value.trim();
     if (!ss || !tt) return;
-    pushHist(); ss.blocks[i] = { note: window.DMCustom.normalize({...ss.blocks[i].note,t:tt,d:f.elements.d.value.trim()}) }; S.edit = null; route();
+    pushHist(); ss.blocks[i] = { ...ss.blocks[i],note: window.DMCustom.normalize({...ss.blocks[i].note,t:tt,d:f.elements.d.value.trim()}) }; S.edit = null; route();
   } else if (f.id === "addv") {
     const nm = f.nm.value.trim(); if (!nm) return;
     try{const v=edVenue(),id='class-'+Date.now().toString(36),next=DMClassModel.copyClass(S.draft,v.id,id,nm,JSON.stringify(v));pushHist();S.draft=next;S.edVenue=id;route();}catch(err){$('#tmsg').textContent=err.message;}
