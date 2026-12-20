@@ -1,0 +1,231 @@
+{
+  "version": "1.1",
+  "packName": "디지털이음 수업용 수정본 준비모델 모음 v1.1",
+  "pack": "assets/models/classroom-models-v1.1.rbxmx",
+  "assets": [
+    {
+      "id": 1,
+      "title": "엘리베이터 0~60",
+      "tags": [
+        "타워"
+      ],
+      "note": "모델 전체를 함께 이동하세요.",
+      "file": "assets/models/activity-01-v1.1.rbxmx",
+      "roots": [
+        "엘리베이터_60"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "이동 발판",
+      "tags": [
+        "타워"
+      ],
+      "note": "레일과 발판을 함께 이동하세요.",
+      "file": "assets/models/activity-02-v1.1.rbxmx",
+      "roots": [
+        "움직이는 발판"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "천천히 회전하는 체력 발판",
+      "tags": [
+        "종합",
+        "타워"
+      ],
+      "note": "회전 속도를 천천히 조절해요.",
+      "file": "assets/models/activity-03-v1.1.rbxmx",
+      "roots": [
+        "체력소진 회전 파트"
+      ]
+    },
+    {
+      "id": 4,
+      "title": "컨베이어",
+      "tags": [
+        "종합",
+        "점프맵",
+        "타워"
+      ],
+      "note": "방향을 바꾸면 이동 속성도 확인해요.",
+      "file": "assets/models/activity-04-v1.1.rbxmx",
+      "roots": [
+        "Conveyor"
+      ]
+    },
+    {
+      "id": 5,
+      "title": "유령 발판",
+      "tags": [
+        "종합",
+        "점프맵",
+        "타워"
+      ],
+      "note": "아래에 안전 바닥을 준비해요.",
+      "file": "assets/models/activity-05-v1.1.rbxmx",
+      "roots": [
+        "Ghost"
+      ]
+    },
+    {
+      "id": 6,
+      "title": "체력 5 줄이기",
+      "tags": [
+        "종합",
+        "점프맵",
+        "타워"
+      ],
+      "note": "1초 안에 여러 부위가 닿아도 한 번만 줄어요.",
+      "file": "assets/models/activity-06-v1.1.rbxmx",
+      "roots": [
+        "Damage5"
+      ]
+    },
+    {
+      "id": 7,
+      "title": "킬파트",
+      "tags": [
+        "종합",
+        "점프맵",
+        "타워"
+      ],
+      "note": "닿으면 체력이 0이 돼요.",
+      "file": "assets/models/activity-07-v1.1.rbxmx",
+      "roots": [
+        "Kill"
+      ]
+    },
+    {
+      "id": 8,
+      "title": "속도 변화",
+      "tags": [
+        "종합",
+        "점프맵"
+      ],
+      "note": "잠시 뒤 속도가 돌아와요.",
+      "file": "assets/models/activity-08-v1.1.rbxmx",
+      "roots": [
+        "SpeedUp",
+        "SlowDown"
+      ]
+    },
+    {
+      "id": 9,
+      "title": "크기 변화",
+      "tags": [
+        "종합",
+        "점프맵"
+      ],
+      "note": "잠시 뒤 크기가 돌아와요.",
+      "file": "assets/models/activity-09-v1.1.rbxmx",
+      "roots": [
+        "Grow",
+        "Shrink"
+      ]
+    },
+    {
+      "id": 10,
+      "title": "수퍼히어로",
+      "tags": [
+        "종합",
+        "점프맵"
+      ],
+      "note": "점프 방식이 자동 적용되고 5초 뒤 돌아와요.",
+      "file": "assets/models/activity-10-v1.1.rbxmx",
+      "roots": [
+        "Hero"
+      ]
+    },
+    {
+      "id": 11,
+      "title": "열쇠 발판과 문",
+      "tags": [
+        "종합",
+        "방탈출"
+      ],
+      "note": "DoorKey와 Door를 같은 부모 아래에 함께 넣어요.",
+      "file": "assets/models/activity-11-v1.1.rbxmx",
+      "roots": [
+        "DoorKey",
+        "Door"
+      ]
+    },
+    {
+      "id": 12,
+      "title": "숫자 덮개와 숫자판",
+      "tags": [
+        "종합",
+        "방탈출"
+      ],
+      "note": "덮개와 숫자판을 함께 넣어요.",
+      "file": "assets/models/activity-12-v1.1.rbxmx",
+      "roots": [
+        "NumberCover",
+        "NumberPlate"
+      ]
+    },
+    {
+      "id": 13,
+      "title": "힌트방",
+      "tags": [
+        "종합",
+        "방탈출"
+      ],
+      "note": "방 전체를 복사하면 각 방의 힌트가 따로 작동해요.",
+      "file": "assets/models/activity-13-v1.1.rbxmx",
+      "roots": [
+        "Step4"
+      ]
+    },
+    {
+      "id": 14,
+      "title": "순간이동과 도착판",
+      "tags": [
+        "타워",
+        "방탈출"
+      ],
+      "note": "PortalIn과 PortalLanding을 같은 부모 아래에 함께 넣어요.",
+      "file": "assets/models/activity-14-v1.1.rbxmx",
+      "roots": [
+        "PortalIn",
+        "PortalLanding"
+      ]
+    },
+    {
+      "id": 15,
+      "title": "유리와 사다리",
+      "tags": [
+        "종합",
+        "점프맵",
+        "타워"
+      ],
+      "note": "높이와 간격을 조금씩 바꿔 봐요.",
+      "file": "assets/models/activity-15-v1.1.rbxmx",
+      "roots": [
+        "GlassBridge",
+        "Truss"
+      ]
+    },
+    {
+      "id": 16,
+      "title": "타워 지형 · 시작점 수정",
+      "tags": [
+        "타워"
+      ],
+      "note": "Studio의 파일 → 파일에서 열기로 여세요. 반 이름으로 따로 저장해요.",
+      "file": "assets/models/tower-terrain-v1.0.rbxl",
+      "roots": []
+    },
+    {
+      "id": 17,
+      "title": "타워 기본틀",
+      "tags": [
+        "타워"
+      ],
+      "note": "Studio의 파일 → 파일에서 열기로 여세요. 반 이름으로 따로 저장해요.",
+      "file": "assets/models/tower-frame-v1.0.rbxl",
+      "roots": []
+    }
+  ]
+}
