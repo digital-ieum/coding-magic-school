@@ -52,3 +52,5 @@ body[data-course^="jump"] .fl,body[data-course^="tower"] .fl,body[data-course^="
 .models-page button[aria-pressed="true"]{background:var(--filter,var(--brand));color:var(--brandInk)}
 .models-page article{border-top:4px solid var(--brand)}
 @media(max-width:600px){body{font-size:18px}.class-lead,.custom-text,.class-actions,.class-options{font-size:20px}.fl .tt{font-size:16px}.class-stage{padding:18px}}
+
+body{--sun:var(--brand);--num:var(--brand)}
