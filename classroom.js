@@ -70,7 +70,7 @@
   function editGuide(){
     if(!ctx.owner)return;
     const item=items[selected],dialog=document.createElement('dialog');dialog.className='custom-editor';
-    dialog.innerHTML='<h2>강사 전용 안내</h2><p>초안에만 저장되며 학생 게시·수업용 화면에는 포함되지 않아요.</p><form><label>준비·순회·중단·이어 하기<textarea rows="16" maxlength="12000">'+esc(item.block.guide||'')+'</textarea></label><button type="button" class="btn ghost" data-cancel>취소</button><button class="btn">안내 적용</button></form>';
+    dialog.innerHTML='<h2>강사 전용 안내</h2><p>초안에만 저장되며 학생 게시·수업용 화면에는 포함되지 않아요.</p><form><label>준비·순회·중단·이어 하기<textarea rows="10" maxlength="12000">'+esc(item.block.guide||'')+'</textarea></label><div class="custom-editor-actions"><button type="button" class="btn ghost" data-cancel>취소</button><button class="btn">안내 적용</button></div></form>';
     document.body.append(dialog);dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
     dialog.querySelector('form').onsubmit=e=>{e.preventDefault();remember();items[selected]={...item,block:{...item.block,guide:dialog.querySelector('textarea').value.trim()}};stash();message='강사 안내를 적용했어요. 초안을 저장해 주세요.';dialog.close();draw();};dialog.showModal();
   }
