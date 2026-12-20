@@ -401,7 +401,8 @@ async function loadTeacher() {
   S.draft = lesson6Update.value;
   if (lesson6Update.changed) S.dirty = true;
   S.draft.status = S.draft.status || {};
-  S.edVenue = S.venue;
+  let selectedClass;try{selectedClass=localStorage.getItem('dm-class-selected-venue');}catch{}
+  S.edVenue = S.draft.venues.some(v=>v.id===selectedClass)?selectedClass:S.venue;
   const pd = await S.db.doc("teacher/published").get();
   if (pd.exists) S.pub = pd.data();
   const q = await S.db.collection("teacher").get();
@@ -538,7 +539,7 @@ function route() {
   else if (h.startsWith('screen/')) html = '<main id="class-screen"></main>';
   else html = notFound();
   $("#app").innerHTML = html;
-  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, owner:S.owner, savePlan:saveClassPlan,copyClass:saveClassCopy,publishPlan:publishClassPlan }); return; }
+  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, selectedClass:S.edVenue,selectClass:id=>{S.edVenue=id;}, owner:S.owner, savePlan:saveClassPlan,copyClass:saveClassCopy,publishPlan:publishClassPlan }); return; }
   if (h.startsWith('screen/')) { DMClassroom.screen($('#class-screen'),h.slice(7)); return; }
   $$(".topnav [data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === h));
   // 비공개 메모는 강사 수업 도구에만 표시한다.

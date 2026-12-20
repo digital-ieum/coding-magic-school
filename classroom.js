@@ -39,7 +39,8 @@
     ctx=context; host=el; connect();
     const curriculum=ctx.draft || ctx.curriculum;
     let remembered;try{remembered=localStorage.getItem('dm-class-selected-venue');}catch{}
-    venue=curriculum.venues.find(v=>v.id===(venue?.id || remembered || ctx.venue)) || curriculum.venues[0];
+    venue=curriculum.venues.find(v=>v.id===(ctx.selectedClass || venue?.id || remembered || ctx.venue)) || curriculum.venues[0];
+    ctx.selectClass?.(venue.id);
     const next=venue.sessions.find(s=>venue.id+':'+s.n===currentKey);
     if(!next) setSession(venue.sessions[0]?.n);
     else if (JSON.stringify(next.blocks)!==originalSignature) setSession(next.n);
@@ -67,7 +68,7 @@
     dialog.showModal();dialog.querySelector('input').focus();
   }
   let copySequence=0;
-  function rememberVenue(){try{localStorage.setItem('dm-class-selected-venue',venue.id);}catch{}}
+  function rememberVenue(){ctx.selectClass?.(venue.id);try{localStorage.setItem('dm-class-selected-venue',venue.id);}catch{}}
   function copyClassDialog(){
     if(!ctx.owner){message='PC 수업관리에서 반을 복사해 주세요.';draw();return;}
     if(JSON.stringify(M.entries(items))!==originalSignature){message='현재 차시를 먼저 초안 저장한 뒤 반을 복사해 주세요.';draw();return;}
@@ -101,7 +102,7 @@
       const targetKey=targetVenue.id+':'+target.n;
       if(targetKey!==currentKey){let saved=buffers[targetKey];try{saved=saved||JSON.parse(sessionStorage.getItem('dm-class-plan:'+targetKey)||'null');}catch{}if(saved&&saved.base!==JSON.stringify(target.blocks))throw Error('대상 차시의 저장 내용이 바뀌었어요. 그 차시를 먼저 열어 편집 내용을 확인해 주세요.');}
       const duplicate=M.duplicateCustom(source,'copy-'+Date.now()+'-'+(++copySequence),form.elements.title.value.trim());
-      stash();if(targetKey!==currentKey){venue=targetVenue;setSession(target.n);}remember();items.push(duplicate);selected=items.length-1;view=freshView();stash();
+      stash();if(targetKey!==currentKey){venue=targetVenue;setSession(target.n);rememberVenue();}remember();items.push(duplicate);selected=items.length-1;view=freshView();stash();
       message='독립된 사본을 넣었어요. 원래 활동은 그대로예요. 복사본을 수정한 뒤 이 차시의 초안을 저장해 주세요.';
       dialog.close();draw();send();
     }catch(err){dialog.querySelector('.custom-copy-status').textContent=err.message;}};
