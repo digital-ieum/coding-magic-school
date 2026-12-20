@@ -192,7 +192,20 @@
           "blocks": [
             "e8-numbers",
             "e8-door",
-            "e8-key"
+            "e8-key",
+            {
+              "note": {
+                "t": "선택 활동 · 내 열쇠 발판 찾기",
+                "d": "열쇠 발판을 밟아 새 문을 통과했다면 골라 하는 활동이에요.\n오늘의 성공: 이름으로 내 열쇠 발판과 Script를 다시 찾고, 어떤 문을 여는지 확인해요.\n1. Stop에서 새 Door 옆의 노란 열쇠 발판을 골라 이름을 내열쇠발판으로 바꿔요. 이름은 복사해도 돼요.\n2. 다른 곳을 클릭했다가 탐색기의 내열쇠발판을 다시 선택해요. 그 바로 안쪽 Script도 찾아요.\n3. 새 문 이름은 Door 그대로 두고 Workspace 바로 아래에 한 개만 있는지 확인해요. 기존 숫자판 문과 구분해요.\n4. Play에서 열쇠 발판을 밟고 새 Door로 걸어가 통과해요.\n5. Stop 후 저장해요. 아직 기본 문을 만드는 중이면 기본 활동을 계속해도 괜찮아요.",
+                "demo": "먼저 예상해 봐요: 문이 더 진하게 보이면 다시 막힐까요?\n① Stop에서 새 Door 가까이에 있는 노란 발판을 내열쇠발판으로 이름 붙여요. Anchored·CanCollide·CanTouch를 켜요.\n② 다른 곳을 클릭한 뒤 이름으로 다시 찾아 선택 테두리를 확인해요. 발판 바로 안의 일반 Script 하나를 열어요.\n③ 새 Door는 Workspace 바로 아래에 하나만 둬요. 이름은 대문자 D의 Door, Anchored 켬, CanCollide 켬, Transparency 0을 확인해요. 기존 Code door 안의 문은 고치지 않아요.\n④ 기본 코드가 필요하면 아래 전체 코드로 열쇠 발판 안 Script의 기존 내용을 모두 교체해요. Door 안에 넣거나 Script를 하나 더 만들지 않아요.\n⑤ Play에서 발판을 밟고 문이 반투명해지는지 봐요. 문으로 걸어가 실제로 통과해요. 기본 코드는 자동으로 다시 닫히지 않아요.\n⑥ Stop에서 코드의 Transparency 숫자만 0.7에서 0.3으로 바꾸고 다시 Play해요. 문은 더 진하게 보여도 CanCollide = false이면 통과해요.\n⑦ Stop 후 저장해요. 이미 닫히는 문 도전을 했다면 그 코드는 보관하고 선생님과 기본 코드로 비교할지 먼저 정해요.",
+                "code": "local function touchPart(hit)\n    local humanoid = hit.Parent:FindFirstChild(\"Humanoid\")\n    if humanoid then\n        workspace.Door.CanCollide = false\n        workspace.Door.Transparency = 0.7\n    end\nend\nscript.Parent.Touched:Connect(touchPart)",
+                "review": "1. 열쇠 발판의 코드는 Door 안에 넣을까요, 내열쇠발판 안에 넣을까요?\n2. 문 Transparency를 0.7에서 0.3으로 바꾸면 더 진하게 보일까요? 통과도 막힐까요?\n3. 발판 이름은 바꿨는데 문 이름 Door는 왜 그대로 둘까요?",
+                "answer": "1. 내열쇠발판 바로 안의 일반 Script에 넣어요. script.Parent.Touched는 그 발판에 닿는 것을 감지해요.\n2. 0.3이 0.7보다 덜 투명해서 더 진하게 보여요. CanCollide = false가 그대로라면 여전히 통과해요. 보이는 정도와 통과 가능은 다른 설정이에요.\n3. 코드의 workspace.Door가 Workspace 바로 아래 Door라는 문을 찾기 때문이에요. door처럼 대소문자가 다르거나 다른 묶음 안에 있으면 이 코드가 찾는 위치와 달라요. 기존 키패드 문은 그대로 둬요.",
+                "min": "처음 듣는 아이: 열쇠 발판을 찾아 문을 통과하면 성공이에요.\n1. 선생님과 준비된 새 Door와 노란 발판을 골라요. 발판 이름 내열쇠발판은 복사하거나 도움받아 입력해요.\n2. 탐색기에서 발판을 다시 찾고 그 안 Script를 확인해요. 필요하면 전체 코드를 복사해 기존 내용과 교체해요.\n3. 선생님과 Door의 이름·위치·고정을 확인해요.\n4. Play에서 발판을 밟고 새 문을 통과해요. Stop 후 저장해요.\n영어를 한 글자씩 입력하거나 숫자를 바꾸지 않아도 성공이에요.",
+                "basic": "기본 성공 뒤 혼자 다시 해 봐요.\n1. Stop에서 다른 물체를 클릭했다가 탐색기의 내열쇠발판과 그 안 Script를 다시 찾아요.\n2. 코드의 workspace.Door를 가리키고, 탐색기에서 실제로 열리는 새 Door도 찾아요.\n3. Play에서 발판을 밟고 문까지 걸어가 통과해요. 보이는 것만 확인하지 말고 직접 지나가 봐요.\n4. Stop 후 저장하고 접촉을 감지하는 발판과 바뀌는 문을 각각 가리켜요.",
+                "chal": "재수강생 또는 기본 미션에 성공한 아이: 문이 보이는 정도 한 가지만 바꿔 비교해요.\n1. 기본 열쇠 발판 코드로 문 투명도 0.7일 때 보이는 정도와 통과를 확인해요.\n2. Stop에서 내열쇠발판 안 Script의 workspace.Door.Transparency = 0.7을 찾아 숫자만 0.3으로 바꿔요.\n3. CanCollide = false, Door 이름·위치, 발판 위치와 크기는 그대로 둬요.\n4. Play에서 같은 자리에서 문을 보고, 발판을 밟은 뒤 문을 직접 통과해요. 더 진하게 보여도 통과되는 이유를 말해요.\n5. Stop에서 0.7 또는 0.3 중 원하는 값을 고르고 다시 확인한 뒤 Stop 후 저장해요.\n닫히는 문 코드까지 동시에 바꾸지 않아요. 이미 그 도전을 했다면 코드를 보관하고 선생님과 비교 방법을 정해요."
+              }
+            }
           ],
           "spellHash": "1063ec58dc1ba97de9a21a98b7f8ee099ee4b4e84e6f6627ade6eb9368fa045e"
         },
