@@ -40,7 +40,19 @@
           "blocks": [
             "j2-see",
             "j2-bridge",
-            "j2-secret"
+            "j2-secret",
+            {
+              "note": {
+                "t": "선택 활동 · 내 유리 발판 찾기",
+                "d": "유리 다리 한 쌍을 완성했다면 골라 하는 활동이에요.\n오늘의 성공: 내 유리 발판을 이름으로 다시 찾고, 투명해도 밟히는지 확인해요.\n1. Stop에서 안전한 바닥 위의 연습용 발판 하나를 골라요.\n2. 이름을 내유리발판으로 정해요. 이름은 복사해도 돼요.\n3. Anchored(고정)와 CanCollide(밟힘)를 켜고 Material(재질)을 Glass(유리)로 골라요.\n4. Transparency(투명도)를 0.5로 바꾸고 Enter를 눌러요. 탐색기에서 이름으로 다시 찾아요.\n5. Play에서 밟아 본 뒤 Stop을 누르고 저장해요.\n아직 한 쌍을 만드는 중이면 기본 활동을 계속해도 괜찮아요. 코드는 입력하지 않아요.",
+                "demo": "먼저 예상해 봐요: 유리처럼 비치면 발이 빠질까요?\n① Stop에서 연습용 발판 하나를 선택해 이름을 내유리발판으로 바꿔요. 안전한 바닥 조금 위에 두고 Anchored와 CanCollide를 켜요.\n② Material은 Glass, Transparency는 0.5로 정하고 Enter를 눌러요. 다른 곳을 클릭한 뒤 탐색기에서 내유리발판을 다시 선택해요.\n③ Play에서 밟아 봐요. 반쯤 보여도 발판 위에 설 수 있어요.\n④ Stop → 같은 발판의 Transparency만 1로 변경 → Enter → Play. 안 보여도 밟혀요.\n⑤ Stop → 탐색기에서 이름으로 찾아 Transparency를 0.5로 되돌리고 저장해요.\n영어는 속성 이름을 찾아 읽기만 해도 돼요. 찾기 어려우면 선생님께 알려 주세요.",
+                "review": "1. Transparency를 1로 바꾸면 CanCollide도 저절로 꺼질까요?\n2. 안 보이는 내 발판은 편집 화면에서 어떻게 다시 찾을까요?",
+                "answer": "1. 아니요. Transparency는 보이는 정도, CanCollide는 밟히거나 통과하는지를 정해요. 고정한 발판은 투명도 1이어도 CanCollide가 켜져 있으면 밟을 수 있어요. Glass 재질만으로 밟힘이 정해지지는 않아요.\n2. Stop을 누른 뒤 탐색기에서 내유리발판이라는 이름을 골라요. 필요하면 Transparency를 0.5로 바꾸고 Enter를 눌러 다시 보이게 해요.",
+                "min": "처음이라면 발판 하나만 해도 성공이에요.\n1. 선생님과 안전한 바닥 위의 연습용 발판을 골라요. 이름 내유리발판은 복사하거나 도움받아 입력해요.\n2. Anchored·CanCollide 켬, Glass, Transparency 0.5를 함께 확인해요.\n3. 다른 곳을 클릭했다가 탐색기에서 이름으로 발판을 찾아요.\n4. Play에서 밟아 보고 Stop 후 저장해요.",
+                "basic": "1. 내유리발판의 위치·크기와 Anchored·CanCollide는 그대로 둬요.\n2. Stop에서 Transparency를 0.5로 정하고 Play에서 밟아 봐요.\n3. Stop에서 Transparency만 1로 바꾼 뒤 Play에서 같은 자리를 밟아 봐요.\n4. 보임은 달라져도 밟힘은 같은지 말해요.\n5. Stop → 탐색기에서 이름으로 찾기 → Transparency 0.5로 복구 → 저장해요.",
+                "chal": "재수강생이거나 기본 미션에 성공했다면 골라 해요.\n1. 안전한 바닥 조금 위의 연습용 발판 하나로 실험해요. Anchored는 계속 켜 둬요.\n2. Transparency 0.5를 그대로 두고 CanCollide만 켬/끔으로 바꿔 비교해요. 매번 Stop에서 수정하고 Play로 확인해요.\n3. 이번에는 CanCollide를 켜 둔 채 Transparency만 0.5/1로 바꿔 비교해요.\n4. 보임과 밟힘 중 무엇을 바꿨는지, 예상과 결과가 같았는지 말해요.\n5. Stop에서 Transparency 0.5, CanCollide 켬으로 되돌려 저장해요.\n발판 수를 늘리는 대신 한 가지 속성씩 바꾸는 것이 도전이에요."
+              }
+            }
           ],
           "spellHash": "8b17a64e97489af92dc7b41a71049e1eced3c647e53017ca6aa3f4020eb9c290"
         },
