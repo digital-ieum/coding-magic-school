@@ -16,7 +16,7 @@
   const list = (a) => '<ol class="class-actions">'+(a||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>';
   function stopMedia() { cleanups.forEach(f=>f()); cleanups=[]; }
   function dispose() { stopMedia(); host=null; }
-  function data() { const item=items[selected]; return item ? M.payload(item,view,session.n+'차시 · '+session.title) : null; }
+  function data() { const item=items[selected]; return item ? {...M.payload(item,view,session.n+'차시 · '+session.title),courseId:M.courseId(venue)} : null; }
   function send() { const p=data(); if(channel) channel.postMessage(p?{type:'show',payload:p}:{type:'clear'}); }
   function connect() {
     if(channel || !window.BroadcastChannel) return;
@@ -169,6 +169,7 @@
   function draw() {
     if(!host?.isConnected) return;
     stopMedia();
+    document.body.dataset.course=M.courseId(venue);
     const p=data(),b=p?.block,vs=ctx.draft?.venues||ctx.curriculum.venues;
     const courseList=M.courses(vs),matching=vs.filter(v=>M.courseId(v)===M.courseId(venue));
     const studentURL='https://digital-ieum.github.io/coding-magic-school/?student=1&class='+encodeURIComponent(venue.id)+'#home';
@@ -291,7 +292,7 @@
       if(m?.type==='command'){command(el,m.action);return;}
       if(m?.type==='clear'){stopMedia();screenPayload=null;el.innerHTML='<main class="class-screen-wait"><h1>다음 활동을 준비하고 있어요</h1></main>';return;}
       if(m?.type!=='show'||!m.payload?.block)return;
-      stopMedia();screenPayload=m.payload;
+      stopMedia();screenPayload=m.payload;document.body.dataset.course=screenPayload.courseId||"integrated-12";
       el.innerHTML='<main class="class-stage class-screen-stage">'+stageHTML(screenPayload)+'</main>';
       mountMedia(el,screenPayload);
     };

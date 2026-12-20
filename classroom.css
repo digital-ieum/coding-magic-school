@@ -12,3 +12,43 @@
 .class-savebar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.class-queue-row>button{touch-action:none;user-select:none;cursor:grab}.class-queue-row.dragover,.class-drop-end.dragover{border-top:4px solid #ffd24a}.class-drop-end{border:1px dashed #667185;border-radius:8px;padding:12px;text-align:center;font-size:13px}.class-parked{margin:16px 0}.class-parked p{font-size:14px}.class-parked button{font-size:12px;margin:6px}.class-queue-row>div{flex-wrap:wrap}#class-note input,#class-note textarea{width:100%;font:inherit}
 .custom-editor select{display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:12px;font:inherit;background:#101722;color:#fff;border:1px solid #8190aa;border-radius:8px}
 .class-share{display:block;margin:12px 0;font-size:14px}.class-share input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;background:#182131;color:#edf3ff;border:1px solid #8190aa;border-radius:8px}.class-toolbar select{max-width:min(100%,360px)}
+
+/* Shared typography and course identity. Keep code and feedback colours semantic. */
+:root{--bg:#14161c;--deep:#101218;--panel:#1c1f27;--card:#222634;--card2:#262b3b;--ink:#eef1f7;--mute:#bac3d2;--line:#414b60;--brand:#78baff;--brandInk:#101822;--jump:#64d69b;--escape:#b69aff;--tower:#f4d46b;--sun:var(--brand);--num:var(--brand)}
+body[data-course^="jump"]{--brand:var(--jump)}
+body[data-course^="escape"]{--brand:var(--escape)}
+body[data-course^="tower"]{--brand:var(--tower)}
+body{font-family:"Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:18px;line-height:1.7;background:var(--bg);color:var(--ink)}
+h1,h2,h3,.jua,.brand b,.qk b,.mc b,.fl .no,.summit,.steps li:before,.shead .nn,.orow .on,.eng-note b,.big .bn,.big .bh{font-family:"Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-weight:800;line-height:1.4;letter-spacing:-.02em}
+h1,.intro h1{font-size:clamp(30px,4vw,44px);line-height:1.35}
+h2{font-size:clamp(24px,3vw,30px)}h3{font-size:22px}
+button,input,select,textarea,.button{font-family:inherit;line-height:1.5}
+.btn,.pill,.button{font-size:17px;min-height:44px;border-radius:10px}
+.btn.sm,.small,.chip,.tag,small,.class-caption,.class-stage-head,.class-queue-row>div button{font-size:15px}
+.brand b{font-size:22px}.qk b,.mc b{font-size:22px}
+.top{border-bottom:3px solid var(--brand)}
+.class-kicker,.crumb a,.eng-note b{color:var(--brand)}
+.goal,.class-stage,.intro[aria-labelledby="toolbox-guide"]{border-top:4px solid var(--brand)}
+.class-queue-row.selected,.lv.basic{border-color:var(--brand)}
+.class-tabs .btn:not(.ghost),.class-controls .btn:not(.ghost),.btn:not(.ghost){background:var(--brand);color:var(--brandInk);border-color:var(--brand)}
+.steps li:before,.shead .nn{background:var(--brand);color:var(--brandInk)}
+.class-hint{background:var(--card2);border-left:4px solid var(--brand)}
+.class-stage,.custom-editor,.custom-editor-actions{background:var(--panel);color:var(--ink)}
+.class-stage h2{font-size:clamp(26px,3vw,38px)}
+.class-lead,.custom-text,.class-actions,.class-options{font-size:22px;line-height:1.8}
+.class-private .class-actions{font-size:18px}
+.class-screen-stage h2,#class-projector .class-stage h2{font-size:clamp(32px,4vw,52px)}
+.class-screen-stage .class-lead,#class-projector .class-lead,.class-screen-stage .custom-text,#class-projector .custom-text{font-size:clamp(24px,3vw,36px)}
+body[data-course^="jump"] .fl,body[data-course^="tower"] .fl,body[data-course^="escape"] .fl{--c:var(--brand)}
+.fl .tt{font-size:18px}.fl .tt small{font-size:14px}
+.fl.seal .no,.fl.seal .tt small{color:var(--c)}
+.models-page .intro,.models-page details,.models-page article{background:var(--panel);border-color:var(--line)}
+.models-page .button{background:var(--brand);color:var(--brandInk);border-color:var(--brand);font-weight:700}
+.models-page .tag,.models-page .muted,.models-page small{color:var(--mute)}
+.models-page button[data-filter="점프맵"]{--filter:var(--jump)}
+.models-page button[data-filter="방탈출"]{--filter:var(--escape)}
+.models-page button[data-filter="타워"]{--filter:var(--tower)}
+.models-page button[data-filter]{border-color:var(--filter,var(--brand));color:var(--filter,var(--brand));background:var(--panel)}
+.models-page button[aria-pressed="true"]{background:var(--filter,var(--brand));color:var(--brandInk)}
+.models-page article{border-top:4px solid var(--brand)}
+@media(max-width:600px){body{font-size:18px}.class-lead,.custom-text,.class-actions,.class-options{font-size:20px}.fl .tt{font-size:16px}.class-stage{padding:18px}}

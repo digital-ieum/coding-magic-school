@@ -526,6 +526,7 @@ function route() {
   if (h.startsWith('teacher') && !studentView) S.instructorView = true;
   $('#tbtn').hidden = studentView || !(S.owner || S.instructorView);
   document.body.classList.toggle('class-teacher', h === 'teacher');
+  document.body.dataset.course = DMClassModel.courseId(h === "teacher-edit" && S.owner ? edVenue() : venueObj(S.venue));
   let html;
   if (h === "home" || h === "") html = renderHome();
   else if (/^s-\d+$/.test(h)) html = renderSession(parseInt(h.slice(2), 10));
