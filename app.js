@@ -794,9 +794,14 @@ async function start() {
     CARDRE = [];
     cards.forEach((c) => { c.lines.forEach((l) => CARDRE.push({ card: c, re: toRe(l), back: false })); });
     cards.forEach((c) => { (c.back || []).forEach((l) => CARDRE.unshift({ card: c, re: new RegExp("^" + l.replace(/\s+/g, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), back: true })); });
-    const saved = new URLSearchParams(location.search).get('class') || LS.get("dm1:venue", null);
-    S.venue = cur.venues.some((v) => v.id === saved) ? saved : cur.venues[0].id;
-    $("#venue").innerHTML = cur.venues.map((v) => '<option value="' + esc(v.id) + '">' + esc(DMClassModel.courseTitle(v)+' · '+v.name) + "</option>").join("");
+    const params=new URLSearchParams(location.search),studentView=params.has('student'),linkedClass=params.get('class');
+    const available=studentView?cur.venues.filter(v=>v.sessions.some(s=>s.open===true)):cur.venues;
+    const saved=linkedClass||LS.get("dm1:venue",null);
+    S.venue=cur.venues.some(v=>v.id===saved)&&(!studentView||linkedClass||available.some(v=>v.id===saved))?saved:(available[0]||cur.venues[0]).id;
+    // 학생 선택 메뉴에는 현재 열려 있는 과정·반만 보인다. 닫힌 반 직접 링크는 안내 화면을 유지한다.
+    const selectedVenue=cur.venues.find(v=>v.id===S.venue);
+    const choices=studentView&&!available.some(v=>v.id===S.venue)?[...available,selectedVenue]:available;
+    $("#venue").innerHTML = choices.map((v) => '<option value="' + esc(v.id) + '">' + esc(DMClassModel.courseTitle(v)+' · '+v.name)+(v===selectedVenue&&!available.includes(v)?' · 준비 중':'') + "</option>").join("");
     $("#venue").value = S.venue;
     route();
   } catch (err) {
