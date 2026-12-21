@@ -75,3 +75,12 @@ body[data-page="home"] .sky .fl.w-escape{--c:var(--escape)}
 @media(max-width:1000px){.skygrid{grid-template-columns:1fr}.sky .course-visual{min-height:250px}.sky .tower{grid-template-columns:repeat(2,minmax(0,1fr))}.stage-heading{display:block}.stage-heading p{margin-top:7px}}
 @media(max-width:700px){.sky .tower{grid-template-columns:1fr}.sky .intro{padding:12px 0}.sky .course-visual{min-height:180px}.stage-panel{padding:17px}.jump-cover{padding:22px 32px 148px;min-height:0}.jump-cover:after{width:100%;height:135px;top:auto;mask-image:linear-gradient(180deg,transparent,#000 35%)}.jump-cover h2{font-size:25px}}
 @media(max-width:700px){.lesson-hero{padding:24px 25px 140px}.lesson-hero:after{width:100%;height:130px;top:auto;mask-image:linear-gradient(180deg,transparent,#000 35%)}}
+/* Studio 모형을 제거한 활동은 PC 폭을 모두 사용한다. */
+.zone.studio-text-zone{display:block}
+.studio-text-zone .z-info{width:100%;padding:28px 36px}
+.studio-text-zone .steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;margin:24px 0 0}
+.studio-text-zone .steps li{min-width:0;cursor:default;background:#f3f8fc;border:1px solid #d8e5ee;border-radius:14px;padding:18px 18px 18px 72px;min-height:138px}
+.studio-text-zone .steps li:hover{background:#f3f8fc}
+.studio-text-zone .steps li:last-child:nth-child(odd){grid-column:1/-1}
+.studio-text-zone .student-extra .steps li{min-height:110px}
+@media(max-width:1100px){.studio-text-zone .steps{grid-template-columns:1fr}}

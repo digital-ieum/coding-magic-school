@@ -251,7 +251,7 @@ function renderBlock(id, sn) {
   if (b.build) {
     const core=b.coreSteps||b.steps.length;
     const stepsPart=(a,start)=>'<ol class="steps" start="'+(start+1)+'">'+a.map(st=>'<li><div><b>'+esc(st.t)+'</b>'+esc(st.d||'')+'</div></li>').join('')+'</ol>';
-    h += '<div class="zone sec"><div class="z-info"><h2>Roblox Studio에서 따라 하기</h2><p class="small">아래 순서를 실제 Studio에서 해 보세요. 화면은 Studio 버전에 따라 조금 다를 수 있어요.</p>' + (id==='j1-tools'?'<figure class="studio-toolbar-reference"><img src="assets/studio-photos/tools.png" alt="실제 Roblox Studio의 선택, 이동, 크기, 회전 도구"><figcaption>실제 Roblox Studio에서 촬영한 도구 모음</figcaption></figure>':'') + stepsPart(b.steps.slice(0,core),0) + (core<b.steps.length?'<details class="student-extra"><summary>기본 성공 후 · 더 해 보기</summary>'+stepsPart(b.steps.slice(core),core)+'</details>':'') + "</div></div>";
+    h += '<div class="zone studio-text-zone sec"><div class="z-info"><h2>Roblox Studio에서 따라 하기</h2><p class="small">아래 순서를 실제 Studio에서 해 보세요. 화면은 Studio 버전에 따라 조금 다를 수 있어요.</p>' + (id==='j1-tools'?'<figure class="studio-toolbar-reference"><img src="assets/studio-photos/tools.png" alt="실제 Roblox Studio의 선택, 이동, 크기, 회전 도구"><figcaption>실제 Roblox Studio에서 촬영한 도구 모음</figcaption></figure>':'') + stepsPart(b.steps.slice(0,core),0) + (core<b.steps.length?'<details class="student-extra"><summary>기본 성공 후 · 더 해 보기</summary>'+stepsPart(b.steps.slice(core),core)+'</details>':'') + "</div></div>";
   } else if (b.demo) h += '<div class="zone sec"><div class="z-demo"><div data-demo="' + esc(b.demo) + '"></div></div><div class="z-info"><h2>따라 하기</h2>' + stepsHTML + "</div></div>";
   else if (b.steps) {
     const core = b.coreSteps || b.steps.length;
