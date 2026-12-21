@@ -168,15 +168,24 @@ function renderHome() {
     const first = !seen[s.project]; seen[s.project] = 1;
     const w = (100 - (N > 1 ? i * 28 / (N - 1) : 0)).toFixed(1);
     const gap = first && i > 0 ? " gap" : "";
-    return '<a class="fl w-' + esc(s.project) + " " + cls + gap + '" style="--w:' + w + "%;--i:" + i + '" href="#s-' + s.n + '" aria-label="' + s.n + "차시 " + esc(s.title) + ", " + st + '"><span class="no">' + s.n + '</span><span class="tt">' + (first ? '<span class="wt">' + esc(PROJ[s.project] || "") + "</span>" : "") + esc(s.title) + "<small>" + st + "</small></span>" + (cls === "seal" ? SEAL : "") + "</a>";
+    return '<a class="fl w-' + esc(s.project) + " " + cls + gap + '" style="--w:' + w + "%;--i:" + i + '" href="#s-' + s.n + '" aria-label="' + s.n + "차시 " + esc(s.title) + ", " + st + '"><span class="no">' + s.n + '</span><span class="tt">' + (first && ss.some(x => x.project !== s.project) ? '<span class="wt">' + esc(PROJ[s.project] || "") + "</span>" : "") + esc(s.title) + "<small>" + st + "</small></span>" + (cls === "seal" ? SEAL : "") + "</a>";
   }).join("");
   const range = (p) => { const l = ss.filter((s) => s.project === p); return l.length ? l[0].n + (l.length > 1 ? "~" + l[l.length - 1].n : "") + "차시" : ""; };
+  const course = DMClassModel.courseId(v);
+  const copy = {
+    'integrated-12':['오늘은 어떤 게임을 만들까?','한 차시씩 배우며 나만의 게임을 완성해요.'],
+    'jump-basic-12':['내 점프맵, 한 발판씩 만들자','스튜디오부터 시작해 안전한 점프 길을 만들어요.'],
+    'tower-studio-12':['낮은 층부터 타워를 완성하자','넓은 출발 바닥에서 시작해 한 층씩 이어 가요.'],
+    'escape-studio-12':['내 방탈출의 첫 문을 열자','방 하나부터 만들고 단서와 문을 연결해요.']
+  }[course] || ['오늘은 무엇을 만들까?','내 속도에 맞춰 한 차시씩 만들어 가요.'];
   return '<section class="sky"><div class="wrap skygrid"><div class="intro">' +
-    '<p class="class-kicker">'+esc(DMClassModel.courseTitle(v)+' · '+v.name)+'</p>'+"<h1>오늘은 몇 층까지 올라갈까?</h1><p>1층부터 한 층씩 쌓아 올려요."+(ss.every(s=>s.open===true)?' 오늘 배울 차시를 선생님과 골라요.':' 봉인된 층은 수업 시간에 배우는 마법 주문으로 열려요.') + (v.note ? " " + esc(v.note) : "") + "</p>" +
+    '<p class="class-kicker">'+esc(DMClassModel.courseTitle(v)+' · '+v.name)+'</p><h1>'+esc(copy[0])+'</h1><p>'+esc(copy[1])+'</p>'+
+    (v.note?'<details class="course-more"><summary>과정 소개 보기</summary><p>'+esc(v.note)+'</p></details>':'')+
     '<ul class="key">' +
     ["jump", "escape", "tower"].filter((p) => range(p)).map((p) => '<li><i style="background:var(--' + p + ')"></i>' + esc(PROJ[p]) + " <small>" + range(p) + "</small></li>").join("") +
-    '<li><i class="k-seal"></i>봉인 <small>주문을 넣으면 열려요</small></li><li><i class="k-prep"></i>공사 중 <small>선생님이 만들고 있어요</small></li></ul></div>' +
-    '<div><div class="tower' + (intro ? " rise" : "") + '">' + floors + '<div class="summit" style="--i:' + N + '">' + FLAG + "꼭대기</div></div>" + '<div class="ground" aria-hidden="true"></div></div>' +
+    '<li><i class="k-seal"></i>봉인 <small>수업 시간에 주문으로 열어요</small></li></ul></div>' +
+    '<div class="course-visual" aria-hidden="true"></div>'+
+    '<div class="stage-panel"><div class="stage-heading"><div><span>12차시 지도</span><h2>차시 고르기</h2></div><p>오늘 배울 차시를 골라요. 봉인된 차시는 선생님이 알려 주는 주문으로 열어요.</p></div><div class="tower' + (intro ? " rise" : "") + '">' + floors + '</div></div>'+
     "</div></section>" +
     '<main class="wrap"><div class="quick">' +
     '<a class="qk" href="#cards">' + QK.cards + "<b>마법 카드</b><span>" + got + " / " + allCards().length + "장 모았어요</span></a>" +
@@ -192,7 +201,10 @@ function lockBox(s) {
 function renderSession(n) {
   const v = venueObj(S.venue), s = sessionsOf(v).find((x) => x.n === n);
   if (!s) return notFound();
-  const head = '<div class="crumb"><a href="#home">스테이지</a><span>›</span><span>' + esc(PROJ[s.project] || "") + " · " + s.n + "차시</span></div><h1>" + esc(s.title) + "</h1>";
+  const course = DMClassModel.courseId(v);
+  const visualHead = course === 'escape-studio-12' || course === 'integrated-12';
+  const head = '<div class="crumb"><a href="#home">스테이지</a><span>›</span><span>' + esc(PROJ[s.project] || "") + " · " + s.n + "차시</span></div>" +
+    (visualHead ? '<div class="lesson-hero"><div><span>' + esc(DMClassModel.courseTitle(v)) + ' · ' + s.n + '차시</span><h1>' + esc(s.title) + '</h1></div></div>' : '<h1>' + esc(s.title) + '</h1>');
   let body;
   const list = shown(s);
   if (!list.length) body = '<div class="locked-box sec">' + LOCK + "<h2>준비 중이에요</h2><p>선생님이 만들고 있어요. 조금만 기다려 주세요!</p></div>";
@@ -523,10 +535,14 @@ function route() {
   if (window.DMClassroom) DMClassroom.dispose();
   const h = (location.hash || "#home").slice(1);
   const studentView = new URLSearchParams(location.search).has('student');
+  document.body.dataset.page = h === 'home' || h === '' ? 'home' : (/^(s-|b-)/.test(h) ? 'lesson' : 'other');
   if (h.startsWith('teacher') && !studentView) S.instructorView = true;
   $('#tbtn').hidden = studentView || !(S.owner || S.instructorView);
   document.body.classList.toggle('class-teacher', h === 'teacher');
   document.body.dataset.course = DMClassModel.courseId(h === "teacher-edit" && S.owner ? edVenue() : venueObj(S.venue));
+  const selectedCourse = $('#venue');
+  const courseLabel = $('.course-picker-label');
+  if (selectedCourse && courseLabel) courseLabel.textContent = selectedCourse.selectedOptions[0]?.textContent || '과정 고르기';
   let html;
   if (h === "home" || h === "") html = renderHome();
   else if (/^s-\d+$/.test(h)) html = renderSession(parseInt(h.slice(2), 10));
