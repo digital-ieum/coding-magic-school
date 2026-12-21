@@ -54,3 +54,31 @@ body[data-course^="jump"] .fl,body[data-course^="tower"] .fl,body[data-course^="
 @media(max-width:600px){body{font-size:18px}.class-lead,.custom-text,.class-actions,.class-options{font-size:20px}.fl .tt{font-size:16px}.class-stage{padding:18px}}
 
 body{--sun:var(--brand);--num:var(--brand)}
+
+/* Course selection and instructional emphasis share one accent. */
+.class-focus-code,.hint-sign.selected{border-color:var(--brand)}
+.class-queue-row>small{color:var(--brand)}
+.class-queue-row.dragover,.class-drop-end.dragover{border-top-color:var(--brand)}
+.health-focus{background:color-mix(in srgb,var(--brand) 15%,var(--panel));border-left-color:var(--brand)}
+.health-focus code{color:var(--brand)}
+.escape-tile{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--panel))}
+.hint-route,.class-priority{background:var(--card2);color:var(--ink)}
+.class-priority{border-left:3px solid var(--brand)}
+.class-parked button,.class-drop-end,.class-share,.class-queue select,.class-parked p{font-size:16px}
+.class-stage-head,.class-caption{color:var(--mute);font-size:16px}
+.class-stage h3{font-size:24px}.health-code{font-size:18px}
+.student-success{background:var(--panel);border-color:var(--brand)}
+.student-extra{border-left:4px solid var(--brand)}
+.models-page .student-steps li::marker{color:var(--brand)}
+/* Both projector and separate student window use the same readable scale. */
+:is(#class-projector,.class-screen-stage){--projection-text:clamp(28px,2.1vw,36px);color:var(--ink);background:var(--deep)}
+:is(#class-projector,.class-screen-stage) .class-stage-head{font-size:22px;color:var(--brand)}
+:is(#class-projector,.class-screen-stage) h3{font-size:clamp(28px,2.3vw,36px);line-height:1.5}
+:is(#class-projector,.class-screen-stage) :is(p,.class-lead,.custom-text,.class-actions,.class-options,.class-hint,.hint-checks>div){font-size:var(--projection-text);line-height:1.65}
+:is(#class-projector,.class-screen-stage) :is(.class-caption,small,.hint-sign small,.escape-tile span,.class-priority){font-size:22px;line-height:1.5}
+:is(#class-projector,.class-screen-stage) :is(.code,.sim-code,.health-code,.custom-code pre,.class-focus-code){font-size:clamp(24px,1.7vw,30px);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+:is(#class-projector,.class-screen-stage) :is(.sim-read,.class-controls,.class-project-toolbar){font-size:22px}
+#class-projector .class-project-toolbar .btn{font-size:20px;min-height:48px}
+#class-projector .class-stage{max-width:1600px;border-top:4px solid var(--brand)}
+.class-screen-stage{border-top:4px solid var(--brand)}
+@media(max-width:1000px){:is(#class-projector,.class-screen-stage){--projection-text:24px}:is(#class-projector,.class-screen-stage) :is(.code,.sim-code,.health-code,.custom-code pre){font-size:22px}}
