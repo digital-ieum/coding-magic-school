@@ -22,8 +22,8 @@ const statusOf = (id) => ((S.cur && S.cur.status) || {})[id] || (S.blocks[id] ? 
 const venueObj = (id) => S.cur.venues.find((v) => v.id === id) || S.cur.venues[0];
 const sessionsOf = (v) => (v.sessions || []).slice().sort((a, b) => a.n - b.n);
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-const opened = () => LS.get("dm1:open:" + S.venue, []);
-const isOpen = (s) => s.open===true || S.preview || S.owner || opened().indexOf(s.n) >= 0 || (!!s.date && today() > s.date);
+// 수업 공개 여부는 강사가 선택한 차시의 게시 상태 하나로 결정한다.
+const isOpen = (s) => s.open === true || S.preview || S.owner;
 /* 차시 안 한 줄 = "블록id" | {id, review:true} 복습 | {note:{t,d}} 선생님이 직접 쓴 활동 */
 const bid = (e) => typeof e === "string" ? e : (e && e.id) || null;
 const isRev = (e) => !!(e && typeof e === "object" && e.review);
@@ -33,8 +33,7 @@ function sessionOfBlock(id) {
   const ss = sessionsOf(venueObj(S.venue));
   return ss.find((s) => s.blocks.some((e) => bid(e) === id && !isRev(e))) || ss.find((s) => s.blocks.some((e) => bid(e) === id)) || null;
 }
-/* 마법 카드 = 수업 스크립트 카드(S.scripts) + 한 줄 카드(S.cards)
-   학생에게는 선생님이 「열림」으로 둔 카드만, 고른 차시가 열릴 때(주문·날짜) 한꺼번에 보인다. */
+/* 코드 카드는 해당 차시를 공개하면 함께 보인다. */
 const allCards = () => S.scripts.concat(S.cards);
 const cardById = (id) => S.scriptMap[id] || S.cardMap[id];
 function cardHome(v, cid) {
@@ -46,18 +45,17 @@ function cardState(v, cid) {
   const c = (v.cards || {})[cid] || {};
   return { on: c.on === "open" ? "open" : "off", s: c.s != null ? c.s : cardHome(v, cid) };
 }
-function studentOpen(s) { return opened().indexOf(s.n) >= 0 || (!!s.date && today() > s.date); }
+function studentOpen(s) { return s.open === true; }
 function cardOpen(v, cid, stu) {
   const st = cardState(v, cid);
-  if (st.on !== "open" || st.s == null) return false;
+  if (st.s == null) return false;
   const s = sessionsOf(v).find((x) => x.n === st.s);
   return !!s && (stu ? studentOpen(s) : isOpen(s));
 }
 function cardWhen(v, cid) {
   const st = cardState(v, cid);
-  if (st.s == null) return "학생 화면: 차시를 골라야 열 수 있어요";
-  if (st.on !== "open") return "학생 화면: 닫힘 (" + st.s + "차시)";
-  return "학생 화면: " + st.s + "차시 주문 때 열림" + (cardOpen(v, cid, true) ? " · 지금 보임" : "");
+  if (st.s == null) return "학생 화면: 연결된 차시 없음";
+  return "학생 화면: " + st.s + "차시 공개 때 함께 보임" + (cardOpen(v, cid, true) ? " · 지금 보임" : "");
 }
 const CARD_CODE = {
   wait: "while true do\n    script.Parent.Transparency = 1\n    script.Parent.CanCollide = false\n    wait(2)\n    script.Parent.Transparency = 0\n    script.Parent.CanCollide = true\n    wait(2)\nend",
@@ -164,7 +162,7 @@ function renderHome() {
   const floors = ss.map((s, i) => {
     const open = isOpen(s), ready = shown(s).length > 0;
     const cls = !ready ? "prep" : (open ? "open" : "seal");
-    const st = !ready ? "공사 중" : (open ? "열림" : "봉인 · 주문으로 열기");
+    const st = !ready ? "공사 중" : (open ? "공개됨" : "수업 전 · 닫힘");
     const first = !seen[s.project]; seen[s.project] = 1;
     const w = (100 - (N > 1 ? i * 28 / (N - 1) : 0)).toFixed(1);
     const gap = first && i > 0 ? " gap" : "";
@@ -183,9 +181,9 @@ function renderHome() {
     (v.note?'<details class="course-more"><summary>과정 소개 보기</summary><p>'+esc(v.note)+'</p></details>':'')+
     '<ul class="key">' +
     ["jump", "escape", "tower"].filter((p) => range(p)).map((p) => '<li><i style="background:var(--' + p + ')"></i>' + esc(PROJ[p]) + " <small>" + range(p) + "</small></li>").join("") +
-    '<li><i class="k-seal"></i>봉인 <small>수업 시간에 주문으로 열어요</small></li></ul></div>' +
+    '<li><i class="k-seal"></i>준비 중 <small>선생님이 차시를 공개하면 열려요</small></li></ul></div>' +
     '<div class="course-visual" aria-hidden="true"></div>'+
-    '<div class="stage-panel"><div class="stage-heading"><div><span>12차시 지도</span><h2>차시 고르기</h2></div><p>오늘 배울 차시를 골라요. 봉인된 차시는 선생님이 알려 주는 주문으로 열어요.</p></div><div class="tower' + (intro ? " rise" : "") + '">' + floors + '</div></div>'+
+    '<div class="stage-panel"><div class="stage-heading"><div><span>12차시 지도</span><h2>차시 고르기</h2></div><p>오늘 배울 차시를 골라요. 닫힌 차시는 선생님이 공개하면 열려요.</p></div><div class="tower' + (intro ? " rise" : "") + '">' + floors + '</div></div>'+
     "</div></section>" +
     '<main class="wrap"><div class="quick">' +
     '<a class="qk" href="#cards">' + QK.cards + "<b>마법 카드</b><span>" + got + " / " + allCards().length + "장 모았어요</span></a>" +
@@ -195,8 +193,7 @@ function renderHome() {
 
 /* ---------- 화면: 차시 ---------- */
 function lockBox(s) {
-  return '<div class="locked-box">' + LOCK + "<h2>" + s.n + "차시는 아직 잠겨 있어요</h2><p>수업 시간에 선생님이 알려 주는 마법 주문을 넣으면 열려요." + (s.date ? " 수업 날(" + esc(s.date) + ")이 지나면 저절로 열려요." : "") + "</p>" +
-    '<form class="spell" data-n="' + s.n + '"><input type="text" name="w" autocomplete="off" placeholder="마법 주문 (한글)" aria-label="마법 주문"><button class="btn">열기</button></form><div class="msg" id="smsg"></div></div>';
+  return '<div class="locked-box">' + LOCK + "<h2>" + s.n + "차시는 아직 준비 중이에요</h2><p>선생님이 오늘 차시를 공개하면 볼 수 있어요. 수업 중이라면 화면을 새로고침해 보세요.</p></div>";
 }
 function renderSession(n) {
   const v = venueObj(S.venue), s = sessionsOf(v).find((x) => x.n === n);
@@ -252,8 +249,9 @@ function renderBlock(id, sn) {
   if (b.english) h += '<div class="eng-note sec"><b>오늘 치는 영어</b><span>' + esc(b.english) + "</span></div>";
   const stepsHTML = b.steps ? '<ol class="steps">' + b.steps.map((st) => "<li><div><b>" + esc(st.t) + "</b>" + esc(st.d || "") + "</div></li>").join("") + "</ol>" : "";
   if (b.build) {
-    h += '<div class="zone sec"><div class="z-demo"><div data-build="' + esc(id) + '"></div></div><div class="z-info"><h2>따라 하기</h2><p class="small" style="margin:-4px 0 10px">그림을 보며 한 단계씩! 단계를 눌러도 돼요.</p>' + stepsHTML.replace(/<li>/g, (m, o) => m) + "</div></div>";
-    if (b.demo) h += '<div class="card sec"><h2>직접 해 보기</h2><div data-demo="' + esc(b.demo) + '"></div></div>';
+    const core=b.coreSteps||b.steps.length;
+    const stepsPart=(a,start)=>'<ol class="steps" start="'+(start+1)+'">'+a.map(st=>'<li><div><b>'+esc(st.t)+'</b>'+esc(st.d||'')+'</div></li>').join('')+'</ol>';
+    h += '<div class="zone sec"><div class="z-info"><h2>Roblox Studio에서 따라 하기</h2><p class="small">아래 순서를 실제 Studio에서 해 보세요. 화면은 Studio 버전에 따라 조금 다를 수 있어요.</p>' + (id==='j1-tools'?'<figure class="studio-toolbar-reference"><img src="assets/studio-photos/tools.png" alt="실제 Roblox Studio의 선택, 이동, 크기, 회전 도구"><figcaption>실제 Roblox Studio에서 촬영한 도구 모음</figcaption></figure>':'') + stepsPart(b.steps.slice(0,core),0) + (core<b.steps.length?'<details class="student-extra"><summary>기본 성공 후 · 더 해 보기</summary>'+stepsPart(b.steps.slice(core),core)+'</details>':'') + "</div></div>";
   } else if (b.demo) h += '<div class="zone sec"><div class="z-demo"><div data-demo="' + esc(b.demo) + '"></div></div><div class="z-info"><h2>따라 하기</h2>' + stepsHTML + "</div></div>";
   else if (b.steps) {
     const core = b.coreSteps || b.steps.length;
@@ -308,7 +306,7 @@ function renderCards() {
     sc += '<h3 class="sec">' + (k === "x" ? "차시 없음" : k + "차시" + (s ? " · " + esc(s.title) : "")) + '</h3><div class="cards scs">' + list.map((c) => scriptHTML(c, true)).join("") + "</div>";
   });
   const shut = S.scripts.filter((c) => !u.has(c.id)).length;
-  if (!all && !sc) sc = '<p class="card">아직 열린 스크립트 카드가 없어요. 수업 날 주문을 넣으면 그 차시 카드가 한꺼번에 열려요.</p>';
+  if (!all && !sc) sc = '<p class="card">아직 공개된 코드 카드가 없어요. 선생님이 오늘 차시를 공개하면 그 차시 카드가 함께 보여요.</p>';
   if (!all && shut && sc) sc += '<p class="small sec">🔒 아직 잠긴 스크립트 카드 ' + shut + "장 — 다음 수업에서 열려요.</p>";
   return '<main class="wrap"><h1>마법 카드 도감</h1><p class="small">' + u.size + " / " + allCards().length + '장 모았어요</p>' +
     '<section class="sec"><h2>📜 수업 스크립트 카드</h2><p>수업에서 쓰는 코드 전체예요. 복사해서 붙여 넣고, 숫자를 내 게임에 맞게 바꿔요.</p>' + sc + "</section>" +
@@ -370,14 +368,14 @@ function renderTeacher() {
     '<details class="teacher-tools"><summary>추가 도구와 편집 방법</summary><p>활동은 끌어 옮기거나 ↑ ↓ 버튼으로 순서를 바꿔요. [차시 옮기기]는 다른 차시로 보내고, [+ 여기에 넣기]는 활동을 추가해요.</p><label class="row small"><input type="checkbox" id="pv" ' + (S.preview ? "checked" : "") + '> 자료 검토용 전체 열기 (학생 미리보기 아님)</label><p><a href="https://chatgpt.com/space/page_f400cb45e494819199f5bd523d589566" target="_blank" rel="noopener">GPT 스크립트 도우미 (선생님용) ↗</a></p></details>' +
     (ws.length ? '<ul class="warns sec" style="margin-top:14px">' + ws.map((w) => "<li>" + esc(w) + "</li>").join("") + "</ul>" : "") +
     '<div class="teacher-section-title teacher-edit-title"><span>3</span><div><h2>활동 고치기</h2><p>제목·순서·내용을 바꾸고 아래에서 초안을 저장하세요.</p></div></div><div class="tgrid sec"><div class="list">' + lessons.map((s) =>
-      '<div class="sess" data-n="' + s.n + '"' + (s.n === activeLesson ? '' : ' hidden') + '><div class="shead"><span class="nn">' + s.n + '</span><input type="text" data-f="title" value="' + esc(s.title) + '" aria-label="' + s.n + '차시 제목"><input type="date" data-f="date" value="' + esc(s.date || "") + '" aria-label="수업 날짜"><input type="text" data-f="spell" value="' + esc(s.spell || "") + '" placeholder="' + (s.spellHash ? "주문(그대로 유지)" : "마법 주문") + '" aria-label="마법 주문"><button class="btn ghost sm" data-del="' + s.n + '" aria-label="' + s.n + '차시 삭제">삭제</button></div>' +
+      '<div class="sess" data-n="' + s.n + '"' + (s.n === activeLesson ? '' : ' hidden') + '><div class="shead"><span class="nn">' + s.n + '</span><input type="text" data-f="title" value="' + esc(s.title) + '" aria-label="' + s.n + '차시 제목"><span class="teacher-lesson-state">' + (s.open === true ? '학생에게 공개 중' : '학생에게 비공개') + '</span><button class="btn ghost sm" data-del="' + s.n + '" aria-label="' + s.n + '차시 삭제">삭제</button></div>' +
       '<div class="drop olist" data-n="' + s.n + '">' + s.blocks.map((e, i) => slotHTML(s, i) + rowHTML(s, e, i, stOf)).join("") + slotHTML(s, s.blocks.length) + "</div></div>").join("") +
     '<button class="btn ghost" data-adds>+ 차시 추가</button></div>' +
     '<aside class="store"><details data-editor-panel="store"' + (S.storeOpen ? ' open' : '') + '><summary>다른 활동 찾아 넣기</summary><p class="small">필요한 활동을 골라 현재 차시에 넣으세요. 점선은 제작 중인 활동이에요.</p>' +
     ["jump", "escape", "tower"].map((p) => '<div class="grp"><b>' + esc(PROJ[p]) + "</b>" + S.order.filter((id) => S.blocks[id].project === p).map((id) =>
       '<div class="sbk ' + (stOf(id) === "done" ? "" : "draft") + '" draggable="true" data-id="' + esc(id) + '"><span>' + esc(S.blocks[id].title) + '</span><span class="row" style="gap:4px"><button class="tg" data-st="' + esc(id) + '">' + (stOf(id) === "done" ? "완성" : "제작 중") + '</button><select data-put="' + esc(id) + '" aria-label="넣을 차시" class="tg"><option value="">넣기</option>' + sessionsOf(v).map((s) => '<option value="' + s.n + '">' + s.n + "차시</option>").join("") + "</select></span></div>").join("") + "</div>").join("") +
-    "</details></aside></div><details class=\"teacher-tools teacher-card-tools\" data-editor-panel=\"cards\"" + (S.cardOpen ? ' open' : '') + "><summary>마법 카드 열림 설정</summary>" + cardPanel(v) + '</details>' +
-    '<div class="savebar"><span class="small" id="sv">' + (S.dirty ? "저장 안 한 변경이 있어요" : (S.savedAt ? "초안 저장됨 · " + esc(S.savedAt) : "저장된 초안 없음")) + (S.pub ? " · 학생 화면 게시: " + esc(S.pub.at || "") + (S.pub.savedAt === S.savedAt ? " ✓ 최신" : " (게시 필요)") : "") + '</span><span class="row"><button class="btn ghost sm" data-undo ' + (S.hist.length ? "" : "disabled") + '>되돌리기</button><button class="btn sm" data-save>초안 저장</button><button class="btn ghost sm" data-publish>학생 화면에 게시</button></span></div><div class="msg" id="tmsg" role="status"></div></main>';
+    "</details></aside></div>" +
+    '<div class="savebar"><span class="small" id="sv">' + (S.dirty ? "저장 안 한 변경이 있어요" : (S.savedAt ? "초안 저장됨 · " + esc(S.savedAt) : "저장된 초안 없음")) + (S.pub ? " · 학생 화면 게시: " + esc(S.pub.at || "") + (S.pub.savedAt === S.savedAt ? " ✓ 최신" : " (게시 필요)") : "") + '</span><span class="row"><button class="btn ghost sm" data-undo ' + (S.hist.length ? "" : "disabled") + '>되돌리기</button><button class="btn sm" data-save>초안 저장</button><button class="btn sm" data-publish>' + (lessons.find(s=>s.n===activeLesson)?.open ? '수정 내용 학생에게 게시' : '이 차시 공개·게시') + '</button></span></div><div class="msg" id="tmsg" role="status"></div></main>';
   return h;
 }
 function cardPanel(v) {
@@ -447,28 +445,30 @@ async function saveClassCopy(sourceId,id,name,expected){
   S.draft=next;S.savedAt=at;S.dirty=false;
   return {draft:next,savedAt:at,id};
 }
-async function publishClassPlan() {
+async function publishClassPlan(venueId,n,blocks,expected,open=true) {
   if(!S.owner||!S.db)throw Error('먼저 GitHub에 연결해 주세요.');
-  if(S.dirty||!S.savedAt)throw Error('먼저 초안을 저장해 주세요.');
-  const published=await S.db.publish(S.draft,sha);
+  let next=deep(S.draft||S.cur);
+  if(blocks)next=DMClassModel.editSession(next,venueId,n,blocks,expected);
+  next=DMClassModel.setLessonOpen(next,venueId,n,open);
+  const savedAt=new Date().toLocaleString('ko-KR');
+  await S.db.doc('teacher/draft').set({json:JSON.stringify(next),savedAt});
+  S.draft=next;S.savedAt=savedAt;S.dirty=false;
+  const published=await S.db.publish(next,sha);
   S.cur=published;
   const status={at:new Date().toLocaleString('ko-KR'),savedAt:S.savedAt};
   try{await S.db.doc('teacher/published').set(status);S.pub=status;}
-  catch{ return {message:'학생용 구성은 게시됐지만 게시 이력 저장에 실패했어요. 실제 학생 화면을 확인해 주세요.'}; }
-  return {message:'GitHub에 게시했어요. 실제 학생 화면은 배포 완료 후 새로고침해 확인하세요.'};
+  catch{ return {draft:next,message:'차시는 공개됐지만 게시 이력 저장에 실패했어요. 실제 학생 화면을 확인해 주세요.'}; }
+  return {draft:next,message:open?n+'차시와 연결된 코드 카드를 공개했어요. 배포가 끝나면 학생 화면을 새로고침해 확인하세요.':n+'차시를 다시 닫았어요. 배포가 끝나면 학생 화면을 새로고침해 확인하세요.'};
 }
 async function publishDraft() {
   const m = $("#tmsg");
   if (!S.db || !S.db.publish) { m.className = "msg bad"; m.textContent = "GitHub 연결 상태를 확인해 주세요."; return; }
-  if (S.dirty || !S.savedAt) { m.className = "msg bad"; m.textContent = "먼저 초안을 저장해 주세요."; return; }
-  m.className = "msg"; m.textContent = "학생 화면에 게시하는 중…";
+  m.className = "msg"; m.textContent = "선택한 차시를 공개하고 게시하는 중…";
   try {
-    const published = await S.db.publish(S.draft, sha);
-    const status = { at: new Date().toLocaleString("ko-KR"), savedAt: S.savedAt };
-    await S.db.doc("teacher/published").set(status);
-    S.cur = published; S.pub = status;
-    m.className = "msg good"; m.textContent = "GitHub에 게시했어요. 학생 화면에 보이기까지 잠시 걸릴 수 있어요.";
-    $("#sv").textContent = "초안 저장됨 · " + S.savedAt + " · 학생 화면 게시: " + status.at + " ✓ 최신";
+    const v=edVenue(),n=S.edSession;
+    const result=await publishClassPlan(v.id,n);
+    route();
+    const notice=$("#tmsg");if(notice){notice.className="msg good";notice.textContent=result.message;}
   } catch (e) { m.className = "msg bad"; m.textContent = "게시하지 못했어요. " + e.message; }
 }
 /* 선생님 · 차시 순서표 한 줄 */
@@ -706,11 +706,6 @@ document.addEventListener("submit", async (e) => {
       f.elements.token.value = "";
       m.className = "msg bad"; m.textContent = err.message || "연결하지 못했어요.";
     }
-  } else if (f.classList.contains("spell")) {
-    const n = +f.dataset.n, s = sessionsOf(venueObj(S.venue)).find((x) => x.n === n), m = $("#smsg"), w = f.w.value;
-    const hv = await sha(w);
-    if (hv && s.spellHash && hv === s.spellHash) { const o = opened(); o.push(n); LS.set("dm1:open:" + S.venue, o); route(); }
-    else { m.className = "msg bad"; m.textContent = hv ? "주문이 달라요. 칠판을 다시 봐요!" : "이 브라우저에서는 주문을 확인할 수 없어요. 선생님께 말해요."; }
   } else if (f.classList.contains("picker")) {
     const n = +f.dataset.n, i = +f.dataset.i, ss = edVenue().sessions.find((x) => x.n === n), tab = (S.pick && S.pick.tab) || "store";
     let ent = null;

@@ -118,28 +118,30 @@
   function stageHTML(p) {
     if(!p) return '<p>교육과정 편집에서 활동을 넣어 주세요.</p>';
     const b=p.block,v=p.view,steps=b.steps||[],q=(b.quiz||[])[v.question];
-    if(b.custom)return '<div class="class-stage-head">'+esc(p.session)+'</div>'+DMCustom.render(b.custom,v.mode,v);
+    if(b.custom){
+      const n=b.custom,head='<div class="class-stage-head">'+esc(p.session)+'</div>';
+      if(v.mode==='explain'){
+        const lines=String(n.d||'').split('\n').map(x=>x.trim()).filter(Boolean);
+        return head+'<div class="class-kicker">오늘의 성공</div><h2>'+esc(n.t||b.title)+'</h2>'+(lines[0]?'<p class="class-lead">'+esc(lines[0])+'</p>':'')+'<h3>진행 확인</h3>'+list(lines.slice(1,5))+(lines.length>5?'<details class="teacher-note-more"><summary>자세한 설명</summary>'+list(lines.slice(5))+'</details>':'')+(n.start?'<details class="teacher-note-more"><summary>시작 준비</summary><p>'+esc(n.start)+'</p></details>':'');
+      }
+      if(v.mode==='demo'){
+        const steps=DMCustom.steps(n);if(!steps.length)steps.push(n.demo||'실제 Studio에서 오늘 활동을 보여 주세요.');const parts=String(steps[Math.min(v.step,steps.length-1)]||'').split('|').map(x=>x.trim());
+        return head+'<div class="class-kicker">실제 Studio에서 시범 · '+(Math.min(v.step,steps.length-1)+1)+' / '+steps.length+'</div><h2>'+esc(parts[0]||n.t)+'</h2>'+(parts[1]?'<p class="class-lead">'+esc(parts[1])+'</p>':'')+(parts[2]?'<div class="class-hint">확인: '+esc(parts[2])+'</div>':'')+(n.code?'<details class="teacher-note-more"><summary>필요할 때 코드 보기</summary><pre class="class-focus-code"><code>'+esc(n.code)+'</code></pre></details>':'');
+      }
+      if(v.mode==='review')return head+'<div class="class-kicker">복습 질문</div><h2>'+esc(n.review||'오늘 바꾼 것은 무엇인가요?')+'</h2>'+(v.reveal?'<div class="class-hint">'+esc(n.answer||'학생의 작품에서 확인해요.')+'</div>':'<p>아이들의 답을 들은 뒤 답 보여주기를 누르세요.</p>');
+      return head+'<div class="class-kicker">추가 미션 · '+esc(levels[v.level])+'</div><h2>'+esc(n.t||b.title)+'</h2><p class="class-lead">'+esc(n[v.level]||'오늘 결과를 한 가지 바꾸어 비교해요.')+'</p>';
+    }
     let body='';
     if(v.mode==='explain') {
       const st=steps[v.step-1];
       body='<div class="class-kicker">'+(st?'따라 하기 '+v.step+' / '+steps.length:'오늘의 성공')+'</div><h2>'+esc(st?st.t:b.title)+'</h2><p class="class-lead">'+esc(st?st.d:(b.levels?.min || b.goal))+'</p>';
       if(!st) body+='<p>'+esc(b.goal||'')+'</p>'+(b.english?'<div class="class-hint">'+esc(b.english)+'</div>':'');
       if(st?.code) body+='<pre class="class-focus-code"><code>'+esc(st.code)+'</code></pre>';
-      if(b.comparison==='health') body+=DMHealthCompare.render({},false);
-      if(b.build) body+='<div class="class-build"></div>';
       if(st && b.coreSteps && v.step>b.coreSteps) body+='<p class="class-kicker">기본 성공 후 골라 하는 활동</p>';
     } else if(v.mode==='demo') {
-      body='<div class="class-kicker">결과를 예상하고 실행해 봐요</div><h2>'+esc(b.title)+'</h2>';
-      if(b.comparison==='hint') body+=DMHint.render(v.hint,b.id.replace('e9-',''));
-      else if(b.comparison==='escape') body+=DMEscape.render(v.escape,b.id.replace('e8-',''));
-      else if(b.comparison==='keypad') body+=DMKeypad.render(v.keypad,b.id==='e7-quiz'?'8392':'0000');
-      else if(b.comparison==='health') body+=DMHealthCompare.render(v.compare,true);
-      else if(b.codes?.length) {
-        const code=b.codes[Math.min(v.code,b.codes.length-1)];
-        body+='<p>'+esc(code.name)+' · 넣는 곳: '+esc(code.where)+'</p><div class="class-sim"></div><p class="class-caption">이 화면은 이해를 돕는 시뮬레이션이에요. 만든 작품은 Roblox Studio에서 Play로 확인해요.</p>';
-      } else if(b.demo) body+='<div class="class-demo"></div>';
-      else if(b.build) body+='<div class="class-build"></div>';
-      else body+='<p class="class-lead">Roblox Studio에서 함께 확인해요.</p>'+list(steps.map(s=>s.t+' — '+s.d));
+      const core=b.coreSteps||steps.length;
+      body='<div class="class-kicker">Studio에서 직접 시범</div><h2>'+esc(b.title)+'</h2><p class="class-lead">실제 Roblox Studio를 열어 보여 주세요.</p>'+list(steps.slice(0,core).map(s=>s.t+' — '+s.d))+(core<steps.length?'<details class="teacher-note-more"><summary>기본 성공 후 선택 시범</summary>'+list(steps.slice(core).map(s=>s.t+' — '+s.d))+'</details>':'');
+      if(b.codes?.length){const code=b.codes[Math.min(v.code,b.codes.length-1)];body+='<h3>'+esc(code.name)+'</h3><p>코드 넣는 곳: '+esc(code.where)+'</p><pre class="class-focus-code"><code>'+esc(code.code)+'</code></pre>';}
     } else if(v.mode==='review') {
       body='<div class="class-kicker">잠깐 복습 · 먼저 생각해 봐요</div><h2>'+esc(q?q.q:'내가 바꾼 것과 결과를 말해 볼까요?')+'</h2>';
       if(q) body+='<ol class="class-options">'+q.o.map((o,i)=>'<li'+(v.reveal&&i===q.a?' class="class-answer"':'')+'>'+esc(o)+'</li>').join('')+'</ol>'+(v.reveal?'<div class="class-hint">정답: '+esc(q.o[q.a])+' · '+esc(q.why||'')+'</div>':'<p>속으로 고르거나 손가락으로 번호를 표시해요.</p>');
@@ -176,17 +178,19 @@
     const saveState=ctx.getSaveStatus?.()||{};
     const needsSave=JSON.stringify(M.entries(items))!==originalSignature||saveState.dirty||!saveState.savedAt;
     const needsPublish=!needsSave&&saveState.publishedAt!==saveState.savedAt;
-    const statusLabel=!ctx.owner?'보기용 강사 화면':needsSave?'초안 저장 필요':needsPublish?'학생 화면 게시 필요':'학생 화면 게시 완료';
-    host.innerHTML='<section class="class-console teacher-dashboard"><div class="class-heading"><div><p class="class-kicker">수업관리 · 오늘 진행</p><h1>오늘 수업 준비</h1><p>반과 차시를 고르고, 아래 활동을 바로 보여 주세요.</p></div><a class="btn ghost" href="#teacher-edit">전체 차시 편집</a></div>'+
+    const liveVenue=ctx.curriculum.venues.find(v=>v.id===venue.id);
+    const liveOpen=liveVenue?.sessions.find(s=>s.n===session?.n)?.open===true;
+    const statusLabel=!ctx.owner?'보기용 강사 화면':liveOpen?(needsSave||needsPublish?'공개 중 · 수정 사항 미게시':'학생에게 공개 중'):'학생에게 비공개';
+    host.innerHTML='<section class="class-console teacher-dashboard"><div class="class-heading"><div><p class="class-kicker">수업관리 · 오늘 진행</p><h1>오늘 수업</h1><p>수업을 고르고, 필요한 내용을 보여 주세요.</p></div><a class="btn ghost" href="#teacher-edit">차시 내용 편집</a></div>'+
       '<section class="teacher-choice"><div class="teacher-section-title"><span>1</span><div><h2>수업 고르기</h2><p>기본안을 수정할 계획이면 먼저 반별로 복사하세요.</p></div></div><div class="class-toolbar"><label>과정 <select data-class-select="course">'+courseList.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===M.courseId(venue)?' selected':'')+'>'+esc(c.title)+'</option>').join('')+'</select></label><label>기본안 / 반 <select data-class-select="venue">'+matching.map(v=>'<option value="'+esc(v.id)+'"'+(v.id===venue.id?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></label><label>오늘 차시 <select data-class-select="session">'+venue.sessions.map(s=>'<option value="'+s.n+'"'+(s.n===session?.n?' selected':'')+'>'+s.n+'차시 · '+esc(s.title)+'</option>').join('')+'</select></label>'+button('반별로 복사','copyclass')+'</div></section>'+
-      '<div class="teacher-manage"><div class="teacher-section-title"><span>2</span><div><h2>활동 순서 조정하기</h2><p>왼쪽에서 활동을 옮기거나 빼고, 필요한 복습·추가 활동을 넣으세요.</p></div></div><div class="teacher-publish-status" data-state="'+(needsSave?'save':needsPublish?'publish':'done')+'"><b>'+statusLabel+'</b><span>'+(!ctx.owner?'바탕화면의 수업관리에서 열면 저장할 수 있어요.':needsSave?'변경한 내용을 이 컴퓨터에 저장하세요.':needsPublish?'저장된 초안을 게시하면 학생에게 보입니다.':'현재 저장본이 학생 사이트에 게시돼 있습니다.')+'</span></div><div class="class-savebar">'+button('한 단계 되돌리기','undo')+button('비공개 초안 저장','saveplan')+button('학생 화면에 게시','publishplan')+'</div><p class="teacher-save-hint">초안은 이 컴퓨터에 저장됩니다. 게시하면 저장된 모든 과정·반의 구성이 학생 사이트에 반영됩니다.</p><p id="class-message" role="status">'+esc(message)+'</p></div>'+
-      '<div class="class-layout"><aside class="class-queue"><h2>오늘의 순서</h2><div class="class-drag-list">'+items.map((it,i)=>'<div data-plan-key="'+esc(it.key)+'" class="class-queue-row '+(i===selected?'selected':'')+'">'+button('⠿ '+(i+1)+'. '+(it.review?'복습 · ':'')+it.block.title,'select',i,i===selected)+(it.block.required===false?'<small>선택 활동</small>':'')+'<div>'+button('위로','up',i)+button('아래로','down',i)+button('오늘은 빼기','remove',i)+(it.block.id.startsWith('note-')?button('내용 수정','editcustom',i)+button('다른 차시에 복사','copycustom',i):'')+'</div></div>').join('')+'<div class="class-drop-end">여기에 놓으면 맨 뒤로</div></div>'+
-      '<details class="class-parked"><summary>오늘은 뺀 활동 ('+parked.length+')</summary>'+parked.map((it,i)=>'<p>'+esc(it.block.title)+button('다시 넣기','restore',i)+'</p>').join('')+'</details><label>다른 수업 활동 넣기<select data-class-select="add"><option value="">활동을 골라 넣기</option>'+Object.values(ctx.blocks).filter(x=>x.status==='done').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><label>지난 활동 복습으로 넣기<select data-class-select="review"><option value="">복습할 활동 선택</option>'+Object.values(ctx.blocks).filter(x=>x.status==='done').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label>'+button('직접 만든 활동 넣기','newcustom')+''+button('저장된 차시 구성으로','reset')+'</aside><div class="class-work"><div class="teacher-section-title"><span>3</span><div><h2>아이들에게 보여주기</h2><p>설명 → 시범 → 복습 → 추가 미션을 수업 흐름에 맞게 골라요.</p></div></div><div class="teacher-showbar">'+button('이 화면 크게 보여주기','project')+button('프로젝터용 창 열기','window')+'<a class="btn ghost" href="'+esc(studentURL)+'" target="_blank" rel="noopener">실제 학생 화면 확인</a></div><details class="teacher-address"><summary>반별 학생 주소 보기</summary><label class="class-share">학생에게 안내할 주소<input readonly aria-label="선택한 반 학생 주소" value="'+esc(studentURL)+'"></label></details><div class="class-tabs" role="group" aria-label="수업 화면 종류">'+Object.entries(modes).map(([k,t])=>button(t,'mode',k,view.mode===k)).join('')+'</div>'+
+      '<div class="teacher-manage"><div class="teacher-publish-status" data-state="'+(liveOpen?'done':'save')+'"><b>'+statusLabel+'</b><span>'+(liveOpen?'이 차시와 연결된 코드 카드가 학생에게 보입니다.':'공개하면 이 차시 자료와 연결된 코드가 함께 열립니다.')+'</span></div><div class="class-savebar">'+button(liveOpen?'수정 내용 게시':'이 차시 공개·게시','publishplan')+'<a class="btn ghost" href="'+esc(studentURL)+'" target="_blank" rel="noopener">학생 화면 확인</a><details class="teacher-draft-tools"><summary>초안 저장·되돌리기</summary>'+button('비공개 초안 저장','saveplan')+button('한 단계 되돌리기','undo')+(liveOpen?button('이 차시 다시 닫기','closeplan'):'')+'</details></div><details class="teacher-save-hint"><summary>게시 범위 안내</summary><p>이 차시를 공개하며 다른 차시의 공개 상태는 바꾸지 않습니다. 저장된 다른 과정·반의 수정 사항도 함께 반영됩니다.</p></details><p id="class-message" role="status">'+esc(message)+'</p></div>'+
+      '<div class="class-layout"><aside class="class-queue"><h2>오늘의 순서</h2><p class="teacher-queue-help">활동을 누르면 오른쪽에 수업 노트가 나타납니다.</p><div class="class-drag-list">'+items.map((it,i)=>'<div data-plan-key="'+esc(it.key)+'" class="class-queue-row '+(i===selected?'selected':'')+'">'+button('⠿ '+(i+1)+'. '+(it.review?'복습 · ':'')+it.block.title,'select',i,i===selected)+(it.block.required===false?'<small>선택 활동</small>':'')+'<div>'+button('위로','up',i)+button('아래로','down',i)+button('오늘은 빼기','remove',i)+(it.block.id.startsWith('note-')?button('내용 수정','editcustom',i)+button('다른 차시에 복사','copycustom',i):'')+'</div></div>').join('')+'<div class="class-drop-end">여기에 놓으면 맨 뒤로</div></div><details class="teacher-queue-editor"><summary>활동 순서·내용 수정</summary>'+
+      '<details class="class-parked"><summary>오늘은 뺀 활동 ('+parked.length+')</summary>'+parked.map((it,i)=>'<p>'+esc(it.block.title)+button('다시 넣기','restore',i)+'</p>').join('')+'</details><label>다른 수업 활동 넣기<select data-class-select="add"><option value="">활동을 골라 넣기</option>'+Object.values(ctx.blocks).filter(x=>x.status==='done').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><label>지난 활동 복습으로 넣기<select data-class-select="review"><option value="">복습할 활동 선택</option>'+Object.values(ctx.blocks).filter(x=>x.status==='done').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label>'+button('직접 만든 활동 넣기','newcustom')+''+button('저장된 차시 구성으로','reset')+'</details></aside><div class="class-work"><div class="teacher-section-title"><span>2</span><div><h2>수업 노트</h2><p>말할 내용과 빠뜨리면 안 되는 순서를 확인하세요.</p></div></div><div class="teacher-showbar">'+button('수업 화면 크게 보기','project')+button('학생용 별도 창','window')+'</div><details class="teacher-address"><summary>반별 학생 주소 보기</summary><label class="class-share">학생에게 안내할 주소<input readonly aria-label="선택한 반 학생 주소" value="'+esc(studentURL)+'"></label></details><div class="class-tabs" role="group" aria-label="수업 화면 종류">'+Object.entries(modes).map(([k,t])=>button(t,'mode',k,view.mode===k)).join('')+'</div>'+
       controls(b)+'<section class="class-stage" aria-label="아이들에게 보여줄 내용">'+stageHTML(p)+'</section>'+privateNotes(b)+'</div></div></section>';
     host.onclick=e=>{if(suppressClick)return;handle(e);};
     host.querySelectorAll('.class-savebar button,.class-toolbar select,.class-queue button,.class-queue select,.class-queue input,.class-queue textarea').forEach(el=>{if(busy)el.disabled=true;});
     const undo=host.querySelector('[data-class="undo"]');if(undo)undo.disabled=busy||!history.length;
-    const publish=host.querySelector('[data-class="publishplan"]');if(publish)publish.disabled=busy||JSON.stringify(M.entries(items))!==originalSignature;
+    const publish=host.querySelector('[data-class="publishplan"]');if(publish)publish.disabled=busy;
     const list=host.querySelector('.class-drag-list');
     list.onpointerdown=e=>{if(busy||e.button!==0||e.target.closest('.class-queue-row>div'))return;const row=e.target.closest('[data-plan-key]');if(row)drag={key:row.dataset.planKey,x:e.clientX,y:e.clientY,moved:false};};
     list.onpointermove=e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){drag.moved=true;list.setPointerCapture(e.pointerId);}if(!drag.moved)return;e.preventDefault();list.querySelectorAll('.dragover').forEach(x=>x.classList.remove('dragover'));document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-plan-key],.class-drop-end')?.classList.add('dragover');};
@@ -217,7 +221,7 @@
     if(b.custom){const a=DMCustom.steps(b.custom),nav=view.mode==='demo'?button('이전 단계','step',Math.max(0,view.step-1))+'<span> '+(Math.min(view.step,a.length-1)+1)+' / '+a.length+' </span>'+button('다음 단계','step',Math.min(a.length-1,view.step+1)):'';const c=view.mode==='review'&&b.custom.answer?button(view.reveal?'답 가리기':'답 보여주기','answer'):view.mode==='mission'?Object.entries(levels).map(([k,t])=>button(t,'level',k,view.level===k)).join(''):'';return '<div class="class-controls">'+nav+c+'</div>';}
     let s='';
     if(view.mode==='explain') s=button('목표','step',0,view.step===0)+(b.steps||[]).map((st,i)=>button((i+1)+'. '+st.t,'step',i+1,view.step===i+1)).join('');
-    if(view.mode==='demo' && !['health','escape','hint'].includes(b.comparison)) s=(b.codes||[]).map((c,i)=>button(c.name,'code',i,view.code===i)).join('')+(b.codes?.length?button('실행·멈춤','command','play')+button('밟으러 가기','command','walk'):'');
+    if(view.mode==='demo') s=(b.codes||[]).map((c,i)=>button(c.name,'code',i,view.code===i)).join('');
     if(view.mode==='review') s=(b.quiz||[]).map((_,i)=>button((i+1)+'번','question',i,view.question===i)).join('')+(b.quiz?.length?button(view.reveal?'정답 가리기':'정답 보여주기','answer'):'');
     if(view.mode==='mission')s=Object.entries(levels).map(([k,t])=>button(t,'level',k,view.level===k)).join('');
     return '<div class="class-controls">'+s+'</div>';
@@ -230,14 +234,14 @@
     if(a==='editguide'){editGuide();return;}
     if(a==='copycustom'){copyCustom(Number(v));return;}
     if(a==='copyclass'){copyClassDialog();return;}
-    if(a==='saveplan'||a==='publishplan'){
+    if(a==='saveplan'||a==='publishplan'||a==='closeplan'){
       if(!ctx.owner){stash();message='편집한 순서는 이 탭에 보관했어요. GitHub 연결·교육과정 편집에서 연결한 뒤 오늘 수업으로 돌아와 주세요.';draw();return;}
-      busy=true;message=a==='saveplan'?'비공개 초안 저장 중…':'학생용 교육과정 게시 중…';draw();
+      busy=true;message=a==='saveplan'?'비공개 초안 저장 중…':a==='closeplan'?'선택한 차시를 다시 닫는 중…':'선택한 차시를 공개·게시하는 중…';draw();
       try{
         if(a==='saveplan'){
           const result=await ctx.savePlan(venue.id,session.n,M.entries(items),originalSignature);
           ctx.draft=result.draft;venue=result.draft.venues.find(v=>v.id===venue.id);session=venue.sessions.find(s=>s.n===session.n);originalSignature=JSON.stringify(session.blocks);history=[];stash();message='비공개 초안을 저장했어요. 학생 화면에는 아직 게시하지 않았어요.';
-        }else{if(JSON.stringify(M.entries(items))!==originalSignature)throw Error('먼저 현재 순서를 초안으로 저장해 주세요.');const result=await ctx.publishPlan();message=result.message;}
+        }else{const result=await ctx.publishPlan(venue.id,session.n,M.entries(items),originalSignature,a==='publishplan');ctx.draft=result.draft;ctx.curriculum=result.draft;venue=result.draft.venues.find(v=>v.id===venue.id);session=venue.sessions.find(s=>s.n===session.n);originalSignature=JSON.stringify(session.blocks);history=[];stash();message=result.message;}
       }catch(err){message='완료하지 못했어요. '+err.message;}finally{busy=false;draw();}return;
     }
     if(a==='project'){project();return;}

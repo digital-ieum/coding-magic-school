@@ -39,6 +39,11 @@
     if(JSON.stringify(session.blocks)!==expected)throw Error('교육과정 구성이 바뀌었어요. 새 구성을 확인한 뒤 다시 편집해 주세요.');
     session.blocks=copy(blocks);return next;
   }
+  function setLessonOpen(curriculum,venueId,n,open) {
+    const next=copy(curriculum),session=next.venues.find(v=>v.id===venueId)?.sessions.find(s=>s.n===Number(n));
+    if(!session)throw Error('공개할 차시를 찾지 못했어요.');
+    session.open=open===true;return next;
+  }
   function payload(item, view, session) {
     return { block: publicBlock(item.block), review: !!item.review, session: String(session), view: {
       mode: ['explain','demo','review','mission'].includes(view.mode) ? view.mode : 'explain',
@@ -75,10 +80,11 @@
     if(!/^[a-z0-9-]{1,100}$/.test(id)||curriculum.venues.some(v=>v.id===id))throw Error('새 반 식별자를 다시 만들어 주세요.');
     const next=copy(curriculum),v=copy(source);
     Object.assign(v,{id,name,courseId:courseId(source),courseTitle:courseTitle(source),kind:'class',copiedFrom:sourceId});
-    v.sessions.forEach(s=>{s.date=null;});
+    // 새 반은 원본의 공개 이력을 물려받지 않고 전 차시 비공개로 시작한다.
+    v.sessions.forEach(s=>{s.date=null;s.open=false;});
     next.venues.push(v);return next;
   }
-  const model = { publicBlock, queue, entries, move, duplicateCustom, editSession, payload, upgradeLesson6,courseId,courseTitle,courses,copyClass };
+  const model = { publicBlock, queue, entries, move, duplicateCustom, editSession, setLessonOpen, payload, upgradeLesson6,courseId,courseTitle,courses,copyClass };
   if (typeof module !== 'undefined') module.exports = model;
   root.DMClassModel = model;
 })(typeof window === 'undefined' ? globalThis : window);
