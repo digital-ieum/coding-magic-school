@@ -172,6 +172,7 @@
     if(!host?.isConnected) return;
     stopMedia();
     document.body.dataset.course=M.courseId(venue);
+    document.body.dataset.teacherOwner=ctx.owner?'true':'false';
     const p=data(),b=p?.block,vs=ctx.draft?.venues||ctx.curriculum.venues;
     const courseList=M.courses(vs),matching=vs.filter(v=>M.courseId(v)===M.courseId(venue));
     const studentURL='https://digital-ieum.github.io/coding-magic-school/?student=1&class='+encodeURIComponent(venue.id)+'#home';
