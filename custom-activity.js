@@ -16,7 +16,7 @@
     else{const labels={min:'도움받아 시작',basic:'혼자 해 보기',chal:'새롭게 도전'};const level=Object.hasOwn(labels,view.level)?view.level:'min';body='<h3>'+labels[level]+'</h3>'+para(n[level],'이 수준의 미션은 아직 준비하지 않았어요. 선생님과 다음 활동을 골라요.');}
     return '<h2>'+esc(n.t)+'</h2>'+body;
   }
-  function student(value,index){const n=normalize(value);const section=(title,body)=>'<details class="student-extra"><summary>'+title+'</summary>'+body+'</details>';
+  function student(value,index){const n=normalize(value);const visual=root.DMJumpStudent?.student(n,index);if(visual)return visual;const section=(title,body)=>'<details class="student-extra"><summary>'+title+'</summary>'+body+'</details>';
     return '<article class="card tact custom-student"><h3>'+index+'. '+esc(n.t)+'</h3><span class="chip act">수업 활동</span>'+section('설명',render(n,'explain'))+section('시범',render(n,'demo',{student:true}))+section('복습',render(n,'review')+(n.answer?section('생각한 뒤 답 확인',para(n.answer,'')):''))+section('추가 미션',['min','basic','chal'].filter(k=>n[k]).map(k=>render(n,'mission',{level:k})).join('')||para('미션을 준비하고 있어요.',''))+'</article>';
   }
   const api={normalize,render,student,fields,steps,demoCard};root.DMCustom=api;if(typeof module!=='undefined')module.exports=api;

@@ -19,5 +19,5 @@
   else {const level=['min','basic','chal'].includes(v.level)?v.level:'min';body=card(level==='chal'?'zoom':k?'save':'select',{min:'함께 한 번 해 봐요',basic:'이번에는 혼자 해 봐요',chal:'보는 거리를 바꿔 봐요'}[level],n[level]);}
   return '<div class="jump-visual"><h2>'+esc(n.t)+'</h2>'+body+'</div>';
  }
- root.DMJumpVisual={render,demo};
+ root.DMJumpVisual={render,demo,matches:n=>kind(n)>=0};
 })(typeof window==='undefined'?globalThis:window);
