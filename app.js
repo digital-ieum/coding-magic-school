@@ -233,6 +233,7 @@ function studentGoals(b) {
 function renderBlock(id, sn) {
   const b = S.blocks[id];
   if (!b) return notFound();
+  const firstStudio = /^j1-(start|camera|tools|stairs)$/.test(id);
   const s = (sn && sessionsOf(venueObj(S.venue)).find((x) => x.n === sn && x.blocks.some((e) => bid(e) === id))) || sessionOfBlock(id);
   if (!S.preview && (!s || !isOpen(s) || statusOf(id) !== "done")) {
     return '<main class="wrap"><div class="crumb"><a href="#home">스테이지</a></div>' + (s && statusOf(id) === "done" ? lockBox(s) : '<div class="locked-box">' + LOCK + "<h2>준비 중이에요</h2></div>") + "</main>";
@@ -243,15 +244,31 @@ function renderBlock(id, sn) {
   h += '<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h1>' + esc(b.title) + '</h1><p class="small" style="margin:6px 0 0">' + esc(b.sub || "") + '</p></div><div class="row">' + tags(b) + (b.steps ? '<button class="btn ghost sm" data-big="' + esc(id) + '">크게 보기</button>' : "") + "</div></div>";
   if (S.owner) h += '<p class="small">선생님 계정으로 확인 중이에요. <a href="?student=1#home" target="_blank" rel="noopener">실제 학생 화면 열기</a></p>';
   if (b.from && b.from.length) h += '<p class="small from">처음 배운 곳 · ' + b.from.filter((f) => S.blocks[f]).map((f) => { const fs = sessionOfBlock(f); return '<a href="#b-' + esc(f) + '">' + (fs ? fs.n + "차시 " : "") + esc(S.blocks[f].title) + "</a>"; }).join(" · ") + "</p>";
-  if (b.goal) h += '<p class="goal-line">' + esc(b.goal) + "</p>";
-  if (b.levels) h += studentGoals(b);
+  if (b.goal && !b.build) h += '<p class="goal-line">' + esc(b.goal) + "</p>";
+  if (b.levels && !b.build) h += studentGoals(b);
   if (b.comparison === 'health' && window.DMHealthCompare) h += window.DMHealthCompare.render({}, false);
-  if (b.english) h += '<div class="eng-note sec"><b>오늘 치는 영어</b><span>' + esc(b.english) + "</span></div>";
+  if (b.english && !b.build) h += '<div class="eng-note sec"><b>오늘 치는 영어</b><span>' + esc(b.english) + "</span></div>";
   const stepsHTML = b.steps ? '<ol class="steps">' + b.steps.map((st) => "<li><div><b>" + esc(st.t) + "</b>" + esc(st.d || "") + "</div></li>").join("") + "</ol>" : "";
   if (b.build) {
     const core=b.coreSteps||b.steps.length;
     const stepsPart=(a,start)=>'<ol class="steps" start="'+(start+1)+'">'+a.map(st=>'<li><div><b>'+esc(st.t)+'</b>'+esc(st.d||'')+'</div></li>').join('')+'</ol>';
-    h += '<div class="zone studio-text-zone sec"><div class="z-info"><h2>Roblox Studio에서 따라 하기</h2><p class="small">아래 순서를 실제 Studio에서 해 보세요. 화면은 Studio 버전에 따라 조금 다를 수 있어요.</p>' + (id==='j1-tools'?'<figure class="studio-toolbar-reference"><img src="assets/studio-photos/tools.png" alt="실제 Roblox Studio의 선택, 이동, 크기, 회전 도구"><figcaption>실제 Roblox Studio에서 촬영한 도구 모음</figcaption></figure>':'') + stepsPart(b.steps.slice(0,core),0) + (core<b.steps.length?'<details class="student-extra"><summary>기본 성공 후 · 더 해 보기</summary>'+stepsPart(b.steps.slice(core),core)+'</details>':'') + "</div></div>";
+    if (firstStudio) {
+      const views={
+        'j1-start':['baseplate','실제 Studio에서 보이는 넓은 회색 바닥과 흰 출발 지점'],
+        'j1-tools':['move-before','실제 Studio에서 Part를 선택했을 때 보이는 Move 화살표'],
+        'j1-stairs':['duplicate-three','실제 Studio에서 나란히 놓은 세 발판']
+      };
+      const view=views[id];
+      const captions={
+        'j1-start':'넓은 회색 바닥과 흰 출발 지점을 먼저 구분해요.',
+        'j1-camera':'화면만 움직여 보고 바닥은 그대로 있는지 확인해요.',
+        'j1-tools':'화살표 하나만 끌어 Part를 옮겨요.',
+        'j1-stairs':'한 번 복제하면 겹쳐 있어요. 옆으로 옮겨 두 칸을 만드세요.'
+      };
+      h += '<section class="studio-first-guide sec"><div class="studio-first-lead"><div><span class="studio-first-label">설명</span><p>'+esc(captions[id])+'</p></div>'+(view?'<figure><img src="assets/studio-photos/'+view[0]+'.png" alt="'+esc(view[1])+'"><figcaption>'+esc(view[1])+'</figcaption></figure>':'')+'</div><div class="studio-first-steps"><span class="studio-first-label">시범 · 직접 해 보기</span>'+stepsPart(b.steps.slice(0,core),0)+'</div><p class="studio-first-success"><b>완성 확인</b> '+esc(b.levels.min)+'</p>'+(core<b.steps.length?'<details class="student-extra"><summary>기본 성공 후 · 더 해 보기</summary>'+stepsPart(b.steps.slice(core),core)+'</details>':'')+'<details class="student-extra"><summary>막힐 때 · 도움받기</summary><ol>'+(b.starterSteps||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></details><details class="student-extra"><summary>이미 해 봤다면 · 추가 미션</summary><p>'+esc(b.levels.chal)+'</p></details></section>';
+    } else {
+      h += '<section class="zone studio-text-zone sec"><div class="z-info"><span class="studio-first-label">오늘 할 일</span><p class="studio-build-goal">'+esc(b.goal||b.levels?.min||'실제 Studio에서 한 단계씩 해 봐요.')+'</p><h2>Studio에서 따라 하기</h2>' + stepsPart(b.steps.slice(0,core),0) + '<p class="studio-first-success"><b>완성 확인</b>'+esc(b.levels?.min||'만든 결과를 확인해요.')+'</p>' + (core<b.steps.length?'<details class="student-extra"><summary>기본 성공 후 · 더 해 보기</summary>'+stepsPart(b.steps.slice(core),core)+'</details>':'') + (b.starterSteps?.length?'<details class="student-extra"><summary>막힐 때 · 도움받기</summary><ol>'+b.starterSteps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></details>':'') + (b.levels?.chal?'<details class="student-extra"><summary>이미 해 봤다면 · 추가 미션</summary><p>'+esc(b.levels.chal)+'</p></details>':'') + (b.settings?.length?'<details class="student-extra"><summary>설정과 영어 이름</summary><table><tbody>'+b.settings.map(r=>'<tr><th>'+esc(r[0])+'</th><td>'+esc(r[1])+'</td></tr>').join('')+'</tbody></table></details>':'') + (b.fixes?.length?'<details class="student-extra"><summary>잘 안 될 때</summary><ul>'+b.fixes.map(r=>'<li><b>'+esc(r[0])+'</b> · '+esc(r[1])+'</li>').join('')+'</ul></details>':'') + "</div></section>";
+    }
   } else if (b.demo) h += '<div class="zone sec"><div class="z-demo"><div data-demo="' + esc(b.demo) + '"></div></div><div class="z-info"><h2>따라 하기</h2>' + stepsHTML + "</div></div>";
   else if (b.steps) {
     const core = b.coreSteps || b.steps.length;
@@ -263,10 +280,10 @@ function renderBlock(id, sn) {
     b.codes.map((c, i) => '<div class="sec" style="margin-top:16px"><div class="codehead"><h3>' + esc(c.name) + "</h3><small>넣는 곳: " + esc(c.where) + '</small></div><div class="simbox" data-sim="' + esc(id) + ":" + i + '"></div>' +
       '<div class="row" style="margin-top:10px"><button class="btn sm" data-copy="' + esc(id) + ":" + i + '" ' + (free ? "" : "disabled") + ">" + (free ? "코드 복사" : "검사기를 한 번 돌리면 복사가 열려요") + "</button></div></div>").join("") +
     '<div class="card sec"><h3>내 코드 검사하기</h3><p class="small" style="margin-top:0">스튜디오에 쓴 코드를 복사해서 붙여 넣어요. 숫자는 마음대로 바꿔도 돼요.</p><textarea id="ta" spellcheck="false" aria-label="검사할 코드"></textarea><div class="row" style="margin-top:10px">' + (window.DMCoach ? window.DMCoach.RUN2(id) : '<button class="btn" data-run="' + esc(id) + '">검사하기</button>') + '</div><ul class="res" id="res"></ul><div id="want" class="sec" hidden></div><div id="cmp" class="sec" hidden></div><div id="mysim" class="simbox" hidden></div></div></div>';
-  if (b.settings) h += '<div class="sec"><h3>설정 한눈에</h3><table><tbody>' + b.settings.map((r) => "<tr><th>" + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>").join("") + "</tbody></table></div>";
+  if (b.settings && !b.build) h += '<div class="sec"><h3>설정 한눈에</h3><table><tbody>' + b.settings.map((r) => "<tr><th>" + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>").join("") + "</tbody></table></div>";
   if (b.rules) h += '<div class="sec"><h3>숫자 규칙</h3><table><tbody>' + b.rules.map((r) => "<tr><th>" + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>").join("") + "</tbody></table></div>";
-  if (b.tips) h += '<div class="sec"><h3>TIP</h3><ul class="tips">' + b.tips.map((t) => "<li>" + esc(t) + "</li>").join("") + "</ul></div>";
-  if (b.fixes) h += '<div class="sec"><h3>안 될 때</h3><table class="stack"><thead><tr><th>이럴 때</th><th>이렇게</th></tr></thead><tbody>' + b.fixes.map((r) => "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>").join("") + "</tbody></table></div>";
+  if (b.tips && !b.build) h += '<div class="sec"><h3>TIP</h3><ul class="tips">' + b.tips.map((t) => "<li>" + esc(t) + "</li>").join("") + "</ul></div>";
+  if (b.fixes && !b.build) h += '<div class="sec"><h3>안 될 때</h3><table class="stack"><thead><tr><th>이럴 때</th><th>이렇게</th></tr></thead><tbody>' + b.fixes.map((r) => "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>").join("") + "</tbody></table></div>";
   if (b.mynum) h += '<div class="card sec"><h3>내 숫자 찾기 · ' + esc(b.mynum.q) + '</h3><ul class="tips">' + b.mynum.how.map((t) => "<li>" + esc(t) + "</li>").join("") + '</ul><p class="small">정답은 없어요. 내 게임에 딱 맞는 숫자가 정답!</p></div>';
   if (b.checklist) {
     const done = LS.get("dm1:chk:" + id, []);

@@ -83,4 +83,28 @@ body[data-page="home"] .sky .fl.w-escape{--c:var(--escape)}
 .studio-text-zone .steps li:hover{background:#f3f8fc}
 .studio-text-zone .steps li:last-child:nth-child(odd){grid-column:1/-1}
 .studio-text-zone .student-extra .steps li{min-height:110px}
+.studio-text-zone .studio-build-goal{font-size:22px;line-height:1.4;margin:14px 0 24px;color:#17324a;font-weight:650}
+.studio-text-zone h2{font-size:25px;margin:0}
+.studio-text-zone .studio-first-success{margin-top:18px}
+.studio-text-zone .student-extra{margin-top:11px}
 @media(max-width:1100px){.studio-text-zone .steps{grid-template-columns:1fr}}
+
+/* 종합 과정 1차시: 실제 Studio 사진과 한 번에 할 동작만 보여 준다. */
+.studio-first-guide{background:#fff;border:1px solid #d1e2ed;border-radius:22px;padding:28px 32px;box-shadow:0 14px 38px #17324a0b}
+.studio-first-lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;gap:30px}
+.studio-first-lead:not(:has(figure)){display:block;background:#eef8f2;border-radius:14px;padding:18px 22px}
+.studio-first-lead h2{font-size:32px;line-height:1.25;margin:8px 0 14px;color:#17324a}
+.studio-first-lead p{font-size:22px;line-height:1.45;margin:0;max-width:44ch;color:#37546a}
+.studio-first-lead figure{margin:0;background:#eaf2f8;border-radius:16px;overflow:hidden;border:1px solid #c5dce9}
+.studio-first-lead img{display:block;width:100%;height:auto;max-height:350px;object-fit:contain}
+.studio-first-lead figcaption{font-size:15px;line-height:1.35;padding:10px 14px;color:#405d71}
+.studio-first-label{display:inline-block;font-size:16px;font-weight:800;letter-spacing:.02em;color:#126445;background:#e1f7eb;border-radius:999px;padding:7px 14px}
+.studio-first-steps{margin-top:27px}
+.studio-first-steps .steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin:18px 0}
+.studio-first-steps .steps li{background:#f4f8fb;border:1px solid #d8e5ee;border-radius:14px;padding:17px 18px 17px 70px;min-height:118px;cursor:default}
+.studio-first-steps .steps li:last-child:nth-child(odd){grid-column:1/-1}
+.studio-first-steps .steps li:hover{background:#f4f8fb}
+.studio-first-success{font-size:21px;line-height:1.45;background:#e9f8f0;border-left:5px solid #28a066;padding:16px 20px;border-radius:0 12px 12px 0;margin:20px 0}
+.studio-first-success b{display:block;color:#126445;margin-bottom:3px}
+.studio-first-guide .student-extra{margin-top:12px}
+@media(max-width:1100px){.studio-first-lead{grid-template-columns:1fr}.studio-first-steps .steps{grid-template-columns:1fr}}
