@@ -63,3 +63,6 @@ body:has(.jump-student) .list{display:block}
 #class-projector .studio-upper-demo{gap:12px 26px}#class-projector .studio-upper-instruction p{font-size:24px;line-height:1.5}#class-projector .studio-upper-title h3{margin:5px 0}
 #class-projector .studio-upper .studio-original{display:none}#class-projector .studio-upper .studio-photo img{max-height:330px}
 @media(prefers-reduced-motion:reduce){.studio-upper-instruction{animation:none}}
+#class-projector .studio-upper:has(.studio-code) .studio-photo img{max-height:245px;min-height:0}
+#class-projector .studio-upper .studio-word-row{margin:10px 0}
+#class-projector .studio-upper .studio-code{margin-top:10px}
