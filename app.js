@@ -172,8 +172,8 @@ function renderHome() {
   const course = DMClassModel.courseId(v);
   const copy = {
     'integrated-12':['오늘은 어떤 게임을 만들까?','한 차시씩 배우며 나만의 게임을 완성해요.'],
-    'jump-basic-12':['내 점프맵, 한 발판씩 만들자','스튜디오부터 시작해 안전한 점프 길을 만들어요.'],
-    'tower-studio-12':['낮은 층부터 타워를 완성하자','넓은 출발 바닥에서 시작해 한 층씩 이어 가요.'],
+    'jump-basic-12':['내 점프맵, 한 발판씩 만들자','Roblox Studio의 Baseplate 템플릿에서 점프 길을 시작해요.'],
+    'tower-studio-12':['낮은 층부터 타워를 완성하자','Baseplate 위에서 시작해 한 층씩 이어 가요.'],
     'escape-studio-12':['내 방탈출의 첫 문을 열자','방 하나부터 만들고 단서와 문을 연결해요.']
   }[course] || ['오늘은 무엇을 만들까?','내 속도에 맞춰 한 차시씩 만들어 가요.'];
   return '<section class="sky"><div class="wrap skygrid"><div class="intro">' +
@@ -254,14 +254,14 @@ function renderBlock(id, sn) {
     const stepsPart=(a,start)=>'<ol class="steps" start="'+(start+1)+'">'+a.map(st=>'<li><div><b>'+esc(st.t)+'</b>'+esc(st.d||'')+'</div></li>').join('')+'</ol>';
     if (firstStudio) {
       const views={
-        'j1-start':['baseplate','실제 Studio에서 보이는 넓은 회색 바닥과 흰 출발 지점'],
+        'j1-start':['baseplate','실제 Roblox Studio의 Baseplate와 SpawnLocation'],
         'j1-tools':['move-before','실제 Studio에서 Part를 선택했을 때 보이는 Move 화살표'],
         'j1-stairs':['duplicate-three','실제 Studio에서 나란히 놓은 세 발판']
       };
       const view=views[id];
       const captions={
-        'j1-start':'넓은 회색 바닥과 흰 출발 지점을 먼저 구분해요.',
-        'j1-camera':'화면만 움직여 보고 바닥은 그대로 있는지 확인해요.',
+        'j1-start':'회색 Baseplate와 흰 SpawnLocation을 화면에서 찾아요.',
+        'j1-camera':'카메라 시점만 바꾸고 Baseplate는 움직이지 않는지 확인해요.',
         'j1-tools':'화살표 하나만 끌어 Part를 옮겨요.',
         'j1-stairs':'한 번 복제하면 겹쳐 있어요. 옆으로 옮겨 두 칸을 만드세요.'
       };
@@ -385,14 +385,14 @@ function renderTeacher() {
     '<details class="teacher-tools"><summary>추가 도구와 편집 방법</summary><p>활동은 끌어 옮기거나 ↑ ↓ 버튼으로 순서를 바꿔요. [차시 옮기기]는 다른 차시로 보내고, [+ 여기에 넣기]는 활동을 추가해요.</p><label class="row small"><input type="checkbox" id="pv" ' + (S.preview ? "checked" : "") + '> 자료 검토용 전체 열기 (학생 미리보기 아님)</label><p><a href="https://chatgpt.com/space/page_f400cb45e494819199f5bd523d589566" target="_blank" rel="noopener">GPT 스크립트 도우미 (선생님용) ↗</a></p></details>' +
     (ws.length ? '<ul class="warns sec" style="margin-top:14px">' + ws.map((w) => "<li>" + esc(w) + "</li>").join("") + "</ul>" : "") +
     '<div class="teacher-section-title teacher-edit-title"><span>3</span><div><h2>활동 고치기</h2><p>제목·순서·내용을 바꾸고 아래에서 초안을 저장하세요.</p></div></div><div class="tgrid sec"><div class="list">' + lessons.map((s) =>
-      '<div class="sess" data-n="' + s.n + '"' + (s.n === activeLesson ? '' : ' hidden') + '><div class="shead"><span class="nn">' + s.n + '</span><input type="text" data-f="title" value="' + esc(s.title) + '" aria-label="' + s.n + '차시 제목"><span class="teacher-lesson-state">' + (s.open === true ? '학생에게 공개 중' : '학생에게 비공개') + '</span><button class="btn ghost sm" data-del="' + s.n + '" aria-label="' + s.n + '차시 삭제">삭제</button></div>' +
+      '<div class="sess" data-n="' + s.n + '"' + (s.n === activeLesson ? '' : ' hidden') + '><div class="shead"><span class="nn">' + s.n + '</span><input type="text" data-f="title" value="' + esc(s.title) + '" aria-label="' + s.n + '차시 제목"><span class="teacher-lesson-state">' + (S.cur.venues.find(x=>x.id===v.id)?.sessions.find(x=>x.n===s.n)?.open === true ? '학생 접근 활성화' : '학생 접근 비활성화') + '</span><button class="btn ghost sm" data-del="' + s.n + '" aria-label="' + s.n + '차시 삭제">삭제</button></div>' +
       '<div class="drop olist" data-n="' + s.n + '">' + s.blocks.map((e, i) => slotHTML(s, i) + rowHTML(s, e, i, stOf)).join("") + slotHTML(s, s.blocks.length) + "</div></div>").join("") +
     '<button class="btn ghost" data-adds>+ 차시 추가</button></div>' +
     '<aside class="store"><details data-editor-panel="store"' + (S.storeOpen ? ' open' : '') + '><summary>다른 활동 찾아 넣기</summary><p class="small">필요한 활동을 골라 현재 차시에 넣으세요. 점선은 제작 중인 활동이에요.</p>' +
     ["jump", "escape", "tower"].map((p) => '<div class="grp"><b>' + esc(PROJ[p]) + "</b>" + S.order.filter((id) => S.blocks[id].project === p).map((id) =>
       '<div class="sbk ' + (stOf(id) === "done" ? "" : "draft") + '" draggable="true" data-id="' + esc(id) + '"><span>' + esc(S.blocks[id].title) + '</span><span class="row" style="gap:4px"><button class="tg" data-st="' + esc(id) + '">' + (stOf(id) === "done" ? "완성" : "제작 중") + '</button><select data-put="' + esc(id) + '" aria-label="넣을 차시" class="tg"><option value="">넣기</option>' + sessionsOf(v).map((s) => '<option value="' + s.n + '">' + s.n + "차시</option>").join("") + "</select></span></div>").join("") + "</div>").join("") +
     "</details></aside></div>" +
-    '<div class="savebar"><span class="small" id="sv">' + (S.dirty ? "저장 안 한 변경이 있어요" : (S.savedAt ? "초안 저장됨 · " + esc(S.savedAt) : "저장된 초안 없음")) + (S.pub ? " · 학생 화면 게시: " + esc(S.pub.at || "") + (S.pub.savedAt === S.savedAt ? " ✓ 최신" : " (게시 필요)") : "") + '</span><span class="row"><button class="btn ghost sm" data-undo ' + (S.hist.length ? "" : "disabled") + '>되돌리기</button><button class="btn sm" data-save>초안 저장</button><button class="btn sm" data-publish>' + (lessons.find(s=>s.n===activeLesson)?.open ? '수정 내용 학생에게 게시' : '이 차시 공개·게시') + '</button></span></div><div class="msg" id="tmsg" role="status"></div></main>';
+    '<div class="savebar"><span class="small" id="sv">' + (S.dirty ? "저장 안 한 변경이 있어요" : (S.savedAt ? "초안 저장됨 · " + esc(S.savedAt) : "저장된 초안 없음")) + (S.pub ? " · 학생 화면 게시: " + esc(S.pub.at || "") + (S.pub.savedAt === S.savedAt ? " ✓ 최신" : " (게시 필요)") : "") + '</span><span class="row"><button class="btn ghost sm" data-undo ' + (S.hist.length ? "" : "disabled") + '>되돌리기</button><button class="btn sm" data-save>초안 저장</button><button class="btn sm" data-publish>수업 내용 게시 · 접근 상태 유지</button></span></div><div class="msg" id="tmsg" role="status"></div></main>';
   return h;
 }
 function cardPanel(v) {
@@ -441,7 +441,7 @@ async function saveDraft() {
   try {
     const at = new Date().toLocaleString("ko-KR");
     await S.db.doc("teacher/draft").set({ json: JSON.stringify(S.draft), savedAt: at });
-    S.savedAt = at; S.dirty = false; m.className = "msg good"; m.textContent = "초안을 저장했어요. 학생에게 보여 주려면 [학생 화면에 게시]를 눌러 주세요.";
+    S.savedAt = at; S.dirty = false; m.className = "msg good"; m.textContent = "초안을 저장했어요. 수업 내용을 게시해도 학생 접근 상태는 그대로 유지됩니다.";
     $("#sv").textContent = "초안 저장됨 · " + at;
   } catch (e) { m.className = "msg bad"; m.textContent = "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요."; }
 }
@@ -462,28 +462,39 @@ async function saveClassCopy(sourceId,id,name,expected){
   S.draft=next;S.savedAt=at;S.dirty=false;
   return {draft:next,savedAt:at,id};
 }
-async function publishClassPlan(venueId,n,blocks,expected,open=true) {
+async function publishClassPlan(venueId,n,blocks,expected,mode='content') {
   if(!S.owner||!S.db)throw Error('먼저 GitHub에 연결해 주세요.');
-  let next=deep(S.draft||S.cur);
-  if(blocks)next=DMClassModel.editSession(next,venueId,n,blocks,expected);
-  next=DMClassModel.setLessonOpen(next,venueId,n,open);
-  const savedAt=new Date().toLocaleString('ko-KR');
-  await S.db.doc('teacher/draft').set({json:JSON.stringify(next),savedAt});
-  S.draft=next;S.savedAt=savedAt;S.dirty=false;
+  if(mode!=='content'&&mode!=='access')throw Error('게시 작업 종류를 확인해 주세요.');
+  let next;
+  if(mode==='content'){
+    let draft=deep(S.draft||S.cur);
+    if(blocks)draft=DMClassModel.editSession(draft,venueId,n,blocks,expected);
+    // 학생 접근 상태는 현재 게시본에서 가져온다. 내용 게시가 차시를 열지 않는다.
+    next=DMClassModel.preservePublishedAccess(draft,S.cur);
+    const savedAt=new Date().toLocaleString('ko-KR');
+    await S.db.doc('teacher/draft').set({json:JSON.stringify(next),savedAt});
+    S.draft=next;S.savedAt=savedAt;S.dirty=false;
+  }else{
+    // 접근 스위치는 이미 게시된 자료만 대상으로 하며 저장 대기 중인 초안은 내보내지 않는다.
+    const live=S.cur.venues.find(v=>v.id===venueId)?.sessions.find(s=>s.n===Number(n));
+    if(!live)throw Error('학생 화면의 차시를 찾지 못했어요. 먼저 수업 내용을 게시해 주세요.');
+    next=DMClassModel.setLessonOpen(S.cur,venueId,n,live.open!==true);
+  }
   const published=await S.db.publish(next,sha);
   S.cur=published;
-  const status={at:new Date().toLocaleString('ko-KR'),savedAt:S.savedAt};
+  const accessOpen=published.venues.find(v=>v.id===venueId)?.sessions.find(s=>s.n===Number(n))?.open===true;
+  const status={at:new Date().toLocaleString('ko-KR'),savedAt:mode==='content'?S.savedAt:(S.pub?.savedAt||'')};
   try{await S.db.doc('teacher/published').set(status);S.pub=status;}
-  catch{ return {draft:next,message:'차시는 공개됐지만 게시 이력 저장에 실패했어요. 실제 학생 화면을 확인해 주세요.'}; }
-  return {draft:next,message:open?n+'차시와 연결된 코드 카드를 공개했어요. 배포가 끝나면 학생 화면을 새로고침해 확인하세요.':n+'차시를 다시 닫았어요. 배포가 끝나면 학생 화면을 새로고침해 확인하세요.'};
+  catch{ return {draft:S.draft,curriculum:published,message:'학생 자료는 게시됐지만 이력 저장에 실패했어요. 실제 학생 화면을 확인해 주세요.'}; }
+  return {draft:S.draft,curriculum:published,message:mode==='content'?'수업 내용을 게시했어요. '+n+'차시 학생 접근은 '+(accessOpen?'활성화':'비활성화')+' 상태를 유지합니다.':n+'차시 학생 접근을 '+(accessOpen?'활성화':'비활성화')+'했어요. 배포가 끝나면 학생 화면을 새로고침해 확인하세요.'};
 }
 async function publishDraft() {
   const m = $("#tmsg");
   if (!S.db || !S.db.publish) { m.className = "msg bad"; m.textContent = "GitHub 연결 상태를 확인해 주세요."; return; }
-  m.className = "msg"; m.textContent = "선택한 차시를 공개하고 게시하는 중…";
+  m.className = "msg"; m.textContent = "수업 내용을 게시하는 중… 학생 접근 상태는 유지합니다.";
   try {
     const v=edVenue(),n=S.edSession;
-    const result=await publishClassPlan(v.id,n);
+    const result=await publishClassPlan(v.id,n,null,null,'content');
     route();
     const notice=$("#tmsg");if(notice){notice.className="msg good";notice.textContent=result.message;}
   } catch (e) { m.className = "msg bad"; m.textContent = "게시하지 못했어요. " + e.message; }

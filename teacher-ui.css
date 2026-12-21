@@ -34,3 +34,10 @@ body[data-page="teacher"] .top{display:none}.teacher-dashboard{padding-top:12px}
 .teacher-note-more{border-top:1px solid #48566c;padding:10px 0;margin-top:12px}.teacher-note-more summary{cursor:pointer;color:#b9d7f5;font-size:17px;font-weight:800}.teacher-note-more p{white-space:pre-line}
 @media(max-width:900px){.teacher-dashboard .teacher-manage{grid-template-columns:1fr}.teacher-dashboard .teacher-manage .class-savebar{justify-content:flex-start}}
 body[data-page="teacher"][data-teacher-owner="false"] .teacher-dashboard [data-class="copyclass"],body[data-page="teacher"][data-teacher-owner="false"] .teacher-dashboard .teacher-queue-editor,body[data-page="teacher"][data-teacher-owner="false"] .teacher-dashboard .class-queue-row>div,body[data-page="teacher"][data-teacher-owner="false"] .teacher-dashboard .class-drop-end{display:none!important}
+.teacher-dashboard .class-access-toggle{position:relative;display:inline-flex;align-items:center;border:2px solid #87a4c0;white-space:nowrap;padding-left:58px}
+.teacher-dashboard .class-access-toggle::before{content:"";position:absolute;left:10px;width:36px;height:22px;border-radius:20px;background:#66758a;transition:background .18s}
+.teacher-dashboard .class-access-toggle::after{content:"";position:absolute;left:13px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .18s}
+.teacher-dashboard .class-access-toggle.is-active{background:#147d62;border-color:#52d7a8;color:#fff}
+.teacher-dashboard .class-access-toggle.is-active::before{background:#29bb85}
+.teacher-dashboard .class-access-toggle.is-active::after{transform:translateX(14px)}
+.teacher-dashboard .class-access-toggle b{margin-left:4px}
