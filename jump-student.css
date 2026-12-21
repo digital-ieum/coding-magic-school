@@ -66,3 +66,9 @@ body:has(.jump-student) .list{display:block}
 #class-projector .studio-upper:has(.studio-code) .studio-photo img{max-height:245px;min-height:0}
 #class-projector .studio-upper .studio-word-row{margin:10px 0}
 #class-projector .studio-upper .studio-code{margin-top:10px}
+/* 타워 과정: 노랑 포인트와 짙은 갈색 글씨 */
+.tower-student .jump-cover{background:#fff5d5}.tower-student .jump-eyebrow,.tower-student .jump-student-heading>span,.tower-visual .jump-eyebrow{color:#815500}
+.tower-student button{border-color:#d8bd77}.tower-student button:hover{background:#fff3c9;box-shadow:0 4px 14px #98690020}.tower-student button[aria-pressed=true]{background:#ffedaf;border-color:#a47300;color:#654300}
+.tower-student .jump-mode-nav{background:#fffcf3;border-color:#e3cf98}.tower-visual .jump-feedback{background:#fff6d9;border-left-color:#bd8600;color:#624600}
+.tower-student .jump-mission-grid section{border-color:#dfcb91;border-top-color:#bc8500;background:#fffdf6}.tower-student input{accent-color:#a47300}
+#class-projector .tower-visual .jump-eyebrow{color:#f3d277}#class-projector .tower-visual .jump-feedback{color:#624600}

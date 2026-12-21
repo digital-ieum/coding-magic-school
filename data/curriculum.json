@@ -610,7 +610,7 @@
           "project": "jump",
           "title": "Studio와 첫 만남",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -640,14 +640,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "7a379f265b17881fedbc13cf4045329de77a2032e2b707ac2b14897e73969793"
         },
         {
           "n": 2,
           "project": "jump",
           "title": "첫 발판을 골라 움직이기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -678,14 +679,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "6c1e1ed5084cdf52fb895385a5f49c6b299cc2077f3f13508fc6ceab4a7b3fac"
         },
         {
           "n": 3,
           "project": "jump",
           "title": "크기와 색으로 넓은 길 만들기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -716,14 +718,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "e173a5b8805734bbaadaf1c10271d9057c365320b791cc4c467ec874b50dd2a8"
         },
         {
           "n": 4,
           "project": "jump",
           "title": "복제로 낮은 징검다리 만들기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -754,14 +757,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "3bf417e36f43873501009fb7023c191521faaa2fb26a7f765ca28e3f5366e9d2"
         },
         {
           "n": 5,
           "project": "jump",
           "title": "출발과 도착 정하기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -792,14 +796,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "8bdc9bbc7592639872253e39d7e327326b5001db534e18ae5cbde85c2df928b3"
         },
         {
           "n": 6,
           "project": "jump",
           "title": "간격을 조절해 편한 길 만들기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -829,14 +834,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "f7d3f2f5f4f3114842ba1875a754e7227ad24845d8d993d2030be6731e046956"
         },
         {
           "n": 7,
           "project": "jump",
           "title": "낮은 기둥과 쉬는 발판",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -867,14 +873,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "27143818ba7eaaf2d4b1f08217e8965a5535cc94b15e14e615ff68c8fc8a7ff6"
         },
         {
           "n": 8,
           "project": "jump",
           "title": "사다리와 돌아오는 길",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -904,14 +911,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "3a7fb403085561b5d346e3bcca12746ca734e1693e74dbebedec7425f5a652f5"
         },
         {
           "n": 9,
           "project": "jump",
           "title": "선택 장치: 컨베이어 또는 넓은 길",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -941,14 +949,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "767aef3c26880a5ffb121f7c43a2e90ef2c807a5d8fdb2dfe05d2ca56756a4aa"
         },
         {
           "n": 10,
           "project": "jump",
           "title": "선택 장치: 깜박이는 발판 또는 고정 다리",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -980,14 +989,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "a49ec93d054c6c3532afc2bf713e87d1b065db808a44637f6a7d3f7efcc3708e"
         },
         {
           "n": 11,
           "project": "jump",
           "title": "길 안내와 전체 연결",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1017,14 +1027,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "dc4f6c07fae0779a499c7bc7518c006983382241fdc2e5bfd04f8333dff0dd90"
         },
         {
           "n": 12,
           "project": "jump",
           "title": "완성하고 저장한 작품 다시 열기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1054,7 +1065,8 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "cce17cce5f1135ed5a7f6bca562fc2942d088219a5f84dbc77090b1f10c4993a"
         }
       ],
       "cards": {}
@@ -1072,7 +1084,7 @@
           "project": "tower",
           "title": "Studio와 내 타워의 첫 계획",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1102,14 +1114,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "e224e2a6ac21464d61cd5b4abb004d702e70d7fc016a1114272c3ead08747f55"
         },
         {
           "n": 2,
           "project": "tower",
           "title": "넓고 고정된 출발 바닥",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1140,14 +1153,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "16dc7a72f8400c5410743c0ef75b81e24e40ce89d7eba813246e2bff17ef813d"
         },
         {
           "n": 3,
           "project": "tower",
           "title": "시작 위치와 타워 입구",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1178,14 +1192,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "15a12317a618f4ddf223fa9f1d6f30495db5e4c11f84a87499295d06679210ae"
         },
         {
           "n": 4,
           "project": "tower",
           "title": "낮은 계단으로 첫 층 연결",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1215,14 +1230,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "ed445819428c6f62c67dbe7cebae323750108869bf5e988118f159c23e71892a"
         },
         {
           "n": 5,
           "project": "tower",
           "title": "기둥과 넓은 쉼터",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1252,14 +1268,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "dbcda815c56e0a035c725280edd82d4936d46d91d55d885d3ab33ae299752b95"
         },
         {
           "n": 6,
           "project": "tower",
           "title": "사다리 또는 계단으로 층 잇기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1289,14 +1306,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "84a9b104de77287dca6129464f8f816cb241b08670fcc75ab799b5657015643c"
         },
         {
           "n": 7,
           "project": "tower",
           "title": "벽 사이 통로와 가드레일",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1326,14 +1344,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "f497e6f765a537cddda358cdb62afe835c25eace5d6517c0faf06e76e1959270"
         },
         {
           "n": 8,
           "project": "tower",
           "title": "선택 장치: 컨베이어 연결",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1363,14 +1382,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "d6481dfd41175d59d868bb9eac0b6608af5cebecc2017050a2d5dfb2b64bea03"
         },
         {
           "n": 9,
           "project": "tower",
           "title": "선택 장치: 유령발판 한 개",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1402,14 +1422,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "4d35db7e7ea90f09c88955d512c2de242f66f6cfb263ee49008336b0a52b255c"
         },
         {
           "n": 10,
           "project": "tower",
           "title": "엘리베이터 또는 계단으로 마지막 층",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1439,14 +1460,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "44e1e6d5220e1f40df72deeaebcde445254c8bd29d89a4ffcec5271c55a09152"
         },
         {
           "n": 11,
           "project": "tower",
           "title": "층 안내와 실패 뒤 돌아오는 길",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1476,14 +1498,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "a96adc21aa113bfbfbe0bad787adb2bc999931aa8baec3665fa437c7859340f0"
         },
         {
           "n": 12,
           "project": "tower",
           "title": "내 타워 완성·저장·다시 열기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1513,7 +1536,8 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "ee93a2979f958782f25ac8dddb05babaa7167aa0e4254a48faaa7481a4b8359d"
         }
       ],
       "cards": {}
@@ -1531,7 +1555,7 @@
           "project": "escape",
           "title": "Studio에서 내 방 계획하기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1561,14 +1585,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "541f67dae2b51840adb963775c15121173dd5d1886ed3525686c274062226400"
         },
         {
           "n": 2,
           "project": "escape",
           "title": "바닥과 벽으로 방 만들기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1598,14 +1623,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "a7795ac9ce7b58743d9f2dae3f900deb1a1c371e8dc6dd7316e692bf107bea3b"
         },
         {
           "n": 3,
           "project": "escape",
           "title": "시작점에서 출구까지 걷기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1636,14 +1662,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "7daa9c68763f291354a91df2cc70648e99955856c1e95f7241a32ce0517e7989"
         },
         {
           "n": 4,
           "project": "escape",
           "title": "읽기 쉬운 안내판",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1674,14 +1701,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "6d851164e2313d679dea5547967a412035c77581ac26693c6b0f85f2ae15b62a"
         },
         {
           "n": 5,
           "project": "escape",
           "title": "준비된 숫자 문 사용하기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1712,14 +1740,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "61188dd0a9c29cc7c819e8f7a0eaad2ab125cabf2b34410fa76fb1eadf772e25"
         },
         {
           "n": 6,
           "project": "escape",
           "title": "내 게임 번호와 안내 맞추기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1750,14 +1779,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "4ab49fce3740c2b67b9cb8a3d3ca4d08a18b64137adfadaa912b115bf33aefaf"
         },
         {
           "n": 7,
           "project": "escape",
           "title": "순서가 있는 수학 힌트",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1788,14 +1818,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "b4a9a35cb0a5eaed4aa5d95515ba2bc2f2012cc5c69894687d40d734ec11d9ba"
         },
         {
           "n": 8,
           "project": "escape",
           "title": "덮개 아래 숨은 숫자",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1827,14 +1858,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "21f5cf4570b95e3810305e14b8e4a12c90f70ed4809e1754a608ec474098a2ed"
         },
         {
           "n": 9,
           "project": "escape",
           "title": "열쇠 발판으로 문 열기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1866,14 +1898,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "fdfc268c48514cf7a2d0c35acbc64d6b378e3520f86b5a3c6d389339333808cd"
         },
         {
           "n": 10,
           "project": "escape",
           "title": "밟으면 잠깐 보이는 힌트",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1905,14 +1938,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "729f0e645d3299a239864c08cdd4fb5efa536d67868ab891c0516616b668c104"
         },
         {
           "n": 11,
           "project": "escape",
           "title": "완성한 방만 연결하기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1943,14 +1977,15 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "74a7be4ea4c22d0cb8b07ca06d0f657ee475774fc6c1b7775ab671a0156ce5dd"
         },
         {
           "n": 12,
           "project": "escape",
           "title": "내 방탈출 완성·저장·다시 열기",
           "date": null,
-          "open": true,
+          "open": false,
           "blocks": [
             {
               "note": {
@@ -1980,7 +2015,8 @@
                 "start": "오늘 작업한 작품을 그대로 열어 두어요. 새 파일을 열지 않고, 방금 만든 부분을 확인한 뒤 저장해요."
               }
             }
-          ]
+          ],
+          "spellHash": "963609771474f1f9730b70a98c4511abad71fc4e4363f47e8661c5eaef957e17"
         }
       ],
       "cards": {}

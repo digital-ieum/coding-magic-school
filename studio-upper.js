@@ -37,18 +37,18 @@ const lessons={
 ['다시 열기','같은 작품을 다시 찾아요','저장이 끝난 같은 작품을 다시 열어요. 오늘 바꾼 부분과 출발·도착이 남았는지 찾아요.','내가 바꾼 것 한 가지와 좋아진 점을 말하거나 가리켜요.']],question:'저장했으면 누구나 내 게임에 들어올 수 있을까요?',choices:['아니요. 공개는 별도예요','네. 저장하면 바로 공개돼요']}
 };
 const photo=(name,alt)=>'<figure class="studio-photo"><img src="assets/studio-photos/'+name+'.png" alt="'+esc(alt)+'"><figcaption>수업용 예제를 실제 Roblox Studio에서 촬영했어요.</figcaption></figure>';
-function render(n,mode,v={},student=false,k){
- const num=Math.floor(k/2)+1,q=lessons[num],save=k%2===1,img='lesson'+String(num).padStart(2,'0');if(!q)return null;
+function render(n,mode,v={},student=false,k,variant){
+ const num=Math.floor(k/2)+1,q=(variant?.lessons||lessons)[num],save=k%2===1;if(!q)return null;const img=q.image||'lesson'+String(num).padStart(2,'0');
  let out='';
  const steps=save?[
  ['오늘 결과',n.t,'오늘 만든 부분을 사진과 비교하고 내 작품에서 가리켜요. 새 파일을 열지 않고 이어서 확인해요.','오늘 확인: '+q.check],
  ['저장하기','Stop 후 내 작품 저장','이름과 저장 위치를 확인한 뒤 저장해요. 저장 완료를 기다려요.','이 사이트의 체크 표시로 Studio 작품이 저장되지는 않아요.'],
  ['다시 열기','저장한 작품에서 다시 찾기','같은 작품을 다시 열어 오늘 바꾼 부분이 남았는지 확인해요.','다음 시간에도 이 작품에서 이어서 만들어요.']]:q.steps;
- if(mode==='explain')out='<div class="studio-split">'+photo(img,q.title)+'<div><span class="jump-eyebrow">'+(save?'오늘 만든 작품에서 확인':(num-1)+'차시에 저장한 작품에서 이어서')+'</span><h3>'+esc(save?n.t:q.intro)+'</h3><p>'+esc(save?'내가 바꾼 곳 찾기 → Stop → 저장 → 다시 열기':q.check)+'</p><p class="jump-feedback">'+(save?'작품 이름과 저장 위치도 함께 확인해요.':'오늘은 '+steps.map(x=>esc(x[0])).join(' → '))+'</p></div></div><details class="studio-original"><summary>시작 준비와 자세한 설명</summary><p>'+esc(n.start)+'</p><p>'+esc(n.d)+'</p></details>';
+ if(mode==='explain')out='<div class="studio-split">'+photo(img,q.title)+'<div><span class="jump-eyebrow">'+(save?'오늘 만든 작품에서 확인':num===1?'준비된 작업에서 시작해요':(num-1)+'차시에 저장한 작품에서 이어서')+'</span><h3>'+esc(save?n.t:q.intro)+'</h3><p>'+esc(save?'내가 바꾼 곳 찾기 → Stop → 저장 → 다시 열기':q.check)+'</p><p class="jump-feedback">'+(save?'작품 이름과 저장 위치도 함께 확인해요.':'오늘은 '+steps.map(x=>esc(x[0])).join(' → '))+'</p></div></div><details class="studio-original"><summary>시작 준비와 자세한 설명</summary><p>'+esc(n.start)+'</p><p>'+esc(n.d)+'</p></details>';
  if(mode==='demo'){
  const i=Math.min(2,Math.max(0,+v.step||0)),s=steps[i];
  let visual=photo(s[4]||img,s[1]);
- if(num===6&&!save&&i===1)visual='<div class="studio-gap-pair">'+photo('lesson05','변경 전: 가운데 발판 양쪽 간격')+photo('lesson06','변경 후: 앞 간격은 줄고 뒤 간격은 늘어난 모습')+'<span>변경 전</span><span>가운데 발판 이동 후</span></div>';
+ if(!variant&&num===6&&!save&&i===1)visual='<div class="studio-gap-pair">'+photo('lesson05','변경 전: 가운데 발판 양쪽 간격')+photo('lesson06','변경 후: 앞 간격은 줄고 뒤 간격은 늘어난 모습')+'<span>변경 전</span><span>가운데 발판 이동 후</span></div>';
  out=(student?'<div class="studio-step-bar">'+steps.map((x,j)=>'<button data-studio-step="'+j+'" aria-pressed="'+(j===i)+'">'+(j+1)+'. '+esc(x[0])+'</button>').join('')+'</div>':'')+'<div class="studio-upper-demo"><div class="studio-upper-title"><span class="jump-eyebrow">시범 '+(i+1)+' / 3</span><h3>'+esc(s[1])+'</h3></div>'+visual+'<div class="studio-upper-instruction"><p>'+esc(s[2])+'</p><p class="jump-feedback">'+esc(s[3])+'</p></div></div>';
  if(n.words&&!save)out+='<div class="studio-word-row">'+n.words.split('\n').map(w=>'<button class="btn ghost" data-custom-word="'+esc(w)+'">'+esc(w)+' 복사</button>').join('')+'</div>';
  if(n.code&&!save)out+='<details class="studio-code"><summary>전체 시범 코드 · Studio의 Script에 붙여넣기</summary><div class="custom-code"><pre><code>'+esc(n.code)+'</code></pre><button class="btn ghost" data-custom-copy>시범 코드 복사</button></div></details>';
@@ -58,7 +58,7 @@ function render(n,mode,v={},student=false,k){
  const levels={min:'처음이라면 · 함께 시작',basic:'익숙해지면 · 혼자 완성',chal:'재수강·더 도전 · 하나 비교'};
  out=student?'<div class="jump-mission-grid">'+Object.entries(levels).map(([key,label])=>'<section><h4>'+label+'</h4><p>'+esc(n[key])+'</p><label><input type="checkbox"> Studio에서 해 봤어요</label></section>').join('')+'</div><p class="jump-lab-foot">수강 횟수보다 오늘 할 수 있는 수준으로 골라요. 체크는 이 화면에만 표시돼요.</p>':'<h3>'+levels[v.level||'min']+'</h3><p>'+esc(n[v.level||'min'])+'</p>';
  }
- return '<div class="studio-lesson studio-upper">'+out+'</div>';
+ return '<div class="studio-lesson studio-upper'+(variant?' tower-visual':'')+'">'+out+'</div>';
 }
 root.DMStudioUpper={render,lessons};
 })(typeof window==='undefined'?globalThis:window);
