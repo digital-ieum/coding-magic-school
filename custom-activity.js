@@ -6,10 +6,10 @@
   function normalize(value={}){const n={t:String(value.t||'활동').slice(0,120),d:String(value.d||'').slice(0,6000)};for(const k of Object.keys(fields).slice(2))if(typeof value[k]==='string'&&value[k])n[k]=value[k].slice(0,fields[k]);return n;}
   const para=(text,fallback)=>'<p class="custom-text">'+esc(text||fallback)+'</p>';
   function steps(n){return String(n.demoSteps||n.demo||'').split('\n').map(s=>s.trim()).filter(Boolean);}
-  function demoCard(n,step=0,student=false){const a=steps(n),i=Math.min(Math.max(0,Number(step)||0),Math.max(0,a.length-1));const parts=(a[i]||'시범을 준비하고 있어요.').split('|');
+  function demoCard(n,step=0,student=false){const visual=root.DMJumpVisual?.demo(n,step,student);if(visual)return visual;const a=steps(n),i=Math.min(Math.max(0,Number(step)||0),Math.max(0,a.length-1));const parts=(a[i]||'시범을 준비하고 있어요.').split('|');
     return '<div class="custom-demo"'+(student?' data-demo="'+esc(JSON.stringify(n))+'"':'')+'><p class="chip">시범 '+(i+1)+' / '+Math.max(1,a.length)+'</p>'+(parts.length===3?['고를 것','할 일','확인'].map((label,j)=>'<h3>'+label+'</h3>'+para(parts[j].trim(),'')).join(''):para(a[i],''))+(student?'<div class="row"><button class="btn ghost" data-custom-step="'+(i-1)+'" '+(i===0?'disabled':'')+'>이전 단계</button><button class="btn" data-custom-step="'+(i+1)+'" '+(i>=a.length-1?'disabled':'')+'>다음 단계</button></div>':'')+'</div>';
   }
-  function render(value,mode,view={}){const n=normalize(value);let body='';
+  function render(value,mode,view={}){const n=normalize(value);const visual=root.DMJumpVisual?.render(n,mode,view);if(visual)return visual;let body='';
     if(mode==='explain')body=(n.start?'<h3>시작 전에</h3>'+para(n.start,''):'')+para(n.d,'설명을 준비하고 있어요.');
     else if(mode==='demo')body=demoCard(n,view.step,view.student)+(n.words?'<div class="row">'+n.words.split('\n').filter(Boolean).map(w=>'<button class="btn ghost" data-custom-word="'+esc(w)+'">'+esc(w)+' 복사</button>').join('')+'</div>':'')+(n.code?'<details><summary>전체 시범 코드 · 복사해서 Studio에서 실행</summary><div class="custom-code"><pre><code>'+esc(n.code)+'</code></pre><button type="button" class="btn ghost" data-custom-copy>시범 코드 복사</button></div></details>':'');
     else if(mode==='review')body=para(n.review,'오늘 바꾼 것과 결과를 말해 볼까요?')+(view.reveal&&n.answer?'<div class="class-hint custom-text">'+esc(n.answer)+'</div>':'');
