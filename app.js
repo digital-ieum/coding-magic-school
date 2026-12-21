@@ -535,7 +535,7 @@ function route() {
   if (window.DMClassroom) DMClassroom.dispose();
   const h = (location.hash || "#home").slice(1);
   const studentView = new URLSearchParams(location.search).has('student');
-  document.body.dataset.page = h === 'home' || h === '' ? 'home' : (/^(s-|b-)/.test(h) ? 'lesson' : 'other');
+  document.body.dataset.page = h.startsWith('teacher') ? 'teacher' : (h === 'home' || h === '' ? 'home' : (/^(s-|b-)/.test(h) ? 'lesson' : 'other'));
   if (h.startsWith('teacher') && !studentView) S.instructorView = true;
   $('#tbtn').hidden = studentView || !(S.owner || S.instructorView);
   document.body.classList.toggle('class-teacher', h === 'teacher');

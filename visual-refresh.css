@@ -5,6 +5,7 @@ html:has(body[data-page="home"]),html:has(body[data-page="lesson"]){color-scheme
 .course-picker:after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-65%) rotate(45deg);pointer-events:none}
 .course-picker select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .course-picker:focus-within{outline:3px solid #4ca4df;outline-offset:2px}
+body[data-page="teacher"] .course-picker{display:none}
 body[data-page="home"] .course-picker,body[data-page="lesson"] .course-picker{background:#e9f1f6;color:#17324a;border:1px solid #c6d9e5}
 body[data-page="home"],body[data-page="lesson"]{color-scheme:light;--bg:#f5f9fc;--ink:#17324a;--mute:#50677a;--line:#cbdbe5;--panel:#fff;--card:#fff;--card2:#edf4f8;--brand:#17669e;--brandInk:#fff;background:var(--bg);color:var(--ink)}
 body[data-course="jump-basic-12"][data-page="lesson"]{--brand:#18764d}
