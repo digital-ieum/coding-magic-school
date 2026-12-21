@@ -7,7 +7,7 @@ const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
-const S = { simCode: {}, cards: [], cardMap: {}, scripts: [], scriptMap: {}, blocks: {}, order: [], cur: null, help: null, venue: null, owner: false, db: null, preview: false, draft: null, hist: [], dirty: false, notes: {}, edVenue: null, savedAt: "" };
+const S = { simCode: {}, cards: [], cardMap: {}, scripts: [], scriptMap: {}, blocks: {}, order: [], cur: null, help: null, venue: null, owner: false, db: null, preview: false, draft: null, hist: [], dirty: false, notes: {}, edVenue: null, edSession: 1, storeOpen: false, cardOpen: false, savedAt: "" };
 const PROJ = { jump: "점프맵", escape: "방탈출", tower: "타워" };
 const FR = { f1: "닿으면 틀(틀 1)", f2: "반복 틀(틀 2)" };
 const ICON = {
@@ -359,23 +359,24 @@ function warnings() {
 function renderTeacher() {
   if (!S.owner) return '<main class="wrap"><h1>교육과정 편집·비공개 메모 연결</h1><p><a href="#teacher">오늘 수업으로 돌아가기</a></p><p>GitHub의 교사용 비공개 저장소에 연결해요. 토큰은 이 화면에서만 쓰고 저장하지 않아요.</p><form id="admin-login" class="card sec" style="max-width:620px"><label for="gh-token">교사용 GitHub 토큰</label><input id="gh-token" name="token" type="password" autocomplete="off" required style="display:block;width:100%;margin:8px 0 14px"><button class="btn">연결하기</button><p id="login-msg" class="msg" role="status"></p></form></main>';
   if (!S.draft) return '<main class="wrap"><h1>선생님 모드</h1><p>불러오는 중…</p></main>';
-  const v = edVenue(), st = S.draft.status;
+  const v = edVenue(), st = S.draft.status, lessons = sessionsOf(v);
+  const activeLesson = lessons.some(s => s.n === S.edSession) ? S.edSession : lessons[0]?.n;
   const stOf = (id) => st[id] || S.blocks[id].status;
   const ws = warnings();
-  let h = '<main class="wrap"><div class="row" style="justify-content:space-between"><h1>교육과정 편집</h1><a class="btn" href="#teacher">오늘 수업으로</a><label class="row small"><input type="checkbox" id="pv" ' + (S.preview ? "checked" : "") + ' style="width:22px;height:22px"> 자료 검토용 전체 열기 (학생 미리보기 아님)</label></div>' +
-    '<p class="small">차시마다 수업 순서대로 위에서 아래로 놓여요. <b>↑ ↓</b> 순서 바꾸기 · <b>[차시 옮기기]</b> 다른 차시로 보내기 · <b>[+ 여기에 넣기]</b> 줄 사이에 블록, 지난 차시 복습, 직접 쓴 활동 넣기. 끌어다 놓아도 돼요. [초안 저장]은 선생님만 볼 수 있고, [학생 화면에 게시]를 눌러야 아이들에게 반영돼요.</p>' +
-    '<p class="small"><a class="btn ghost sm" href="https://chatgpt.com/space/page_f400cb45e494819199f5bd523d589566" target="_blank" rel="noopener">GPT 스크립트 도우미 (선생님용) ↗</a> 학생 화면에는 보이지 않아요.</p>' +
-    '<div class="row sec" style="margin-top:12px">' + S.draft.venues.map((x) => '<button class="btn sm ' + (x.id === v.id ? "" : "ghost") + '" data-ev="' + esc(x.id) + '">' + esc(x.name) + "</button>").join("") +
-    '<form class="row" id="addv"><input type="text" name="nm" maxlength="80" placeholder="새 반 이름" aria-label="새 반 이름"><button class="btn ghost sm">이 구성을 반별로 복사</button></form></div>' +
+  let h = '<main class="wrap teacher-editor"><header class="teacher-editor-head"><div><p class="teacher-overline">수업관리 · 전체 구성</p><h1>차시 내용 편집</h1><p>과정과 차시를 고른 뒤, 필요한 활동만 수정하세요.</p></div><a class="btn ghost" href="#teacher">오늘 수업으로 돌아가기</a></header>' +
+    '<section class="teacher-editor-select"><div class="teacher-section-title"><span>1</span><div><h2>수정할 과정과 반 고르기</h2><p>기본안을 보존하려면 반별로 복사해서 사용하세요.</p></div></div><div class="row">' + S.draft.venues.map((x) => '<button class="btn sm ' + (x.id === v.id ? "" : "ghost") + '" data-ev="' + esc(x.id) + '">' + esc(x.name) + "</button>").join("") +
+    '</div><form class="row teacher-copy" id="addv"><input type="text" name="nm" maxlength="80" placeholder="예: 토요일 기초반" aria-label="새 반 이름"><button class="btn ghost sm">반별로 복사</button></form></section>' +
+    '<section class="teacher-editor-select"><div class="teacher-section-title"><span>2</span><div><h2>차시 고르기</h2><p>한 차시씩 활동 순서를 확인하고 고칠 수 있어요.</p></div></div><nav class="teacher-lesson-nav" aria-label="편집할 차시">' + lessons.map(s => '<button type="button" data-es="' + s.n + '" aria-current="' + (s.n === activeLesson ? 'true' : 'false') + '"><b>' + s.n + '차시</b><small>' + esc(s.title) + '</small></button>').join('') + '</nav></section>' +
+    '<details class="teacher-tools"><summary>추가 도구와 편집 방법</summary><p>활동은 끌어 옮기거나 ↑ ↓ 버튼으로 순서를 바꿔요. [차시 옮기기]는 다른 차시로 보내고, [+ 여기에 넣기]는 활동을 추가해요.</p><label class="row small"><input type="checkbox" id="pv" ' + (S.preview ? "checked" : "") + '> 자료 검토용 전체 열기 (학생 미리보기 아님)</label><p><a href="https://chatgpt.com/space/page_f400cb45e494819199f5bd523d589566" target="_blank" rel="noopener">GPT 스크립트 도우미 (선생님용) ↗</a></p></details>' +
     (ws.length ? '<ul class="warns sec" style="margin-top:14px">' + ws.map((w) => "<li>" + esc(w) + "</li>").join("") + "</ul>" : "") +
-    '<div class="tgrid sec"><div class="list">' + sessionsOf(v).map((s) =>
-      '<div class="sess" data-n="' + s.n + '"><div class="shead"><span class="nn">' + s.n + '</span><input type="text" data-f="title" value="' + esc(s.title) + '" aria-label="' + s.n + '차시 제목"><input type="date" data-f="date" value="' + esc(s.date || "") + '" aria-label="수업 날짜"><input type="text" data-f="spell" value="' + esc(s.spell || "") + '" placeholder="' + (s.spellHash ? "주문(그대로 유지)" : "마법 주문") + '" aria-label="마법 주문"><button class="btn ghost sm" data-del="' + s.n + '" aria-label="' + s.n + '차시 삭제">삭제</button></div>' +
+    '<div class="teacher-section-title teacher-edit-title"><span>3</span><div><h2>활동 고치기</h2><p>제목·순서·내용을 바꾸고 아래에서 초안을 저장하세요.</p></div></div><div class="tgrid sec"><div class="list">' + lessons.map((s) =>
+      '<div class="sess" data-n="' + s.n + '"' + (s.n === activeLesson ? '' : ' hidden') + '><div class="shead"><span class="nn">' + s.n + '</span><input type="text" data-f="title" value="' + esc(s.title) + '" aria-label="' + s.n + '차시 제목"><input type="date" data-f="date" value="' + esc(s.date || "") + '" aria-label="수업 날짜"><input type="text" data-f="spell" value="' + esc(s.spell || "") + '" placeholder="' + (s.spellHash ? "주문(그대로 유지)" : "마법 주문") + '" aria-label="마법 주문"><button class="btn ghost sm" data-del="' + s.n + '" aria-label="' + s.n + '차시 삭제">삭제</button></div>' +
       '<div class="drop olist" data-n="' + s.n + '">' + s.blocks.map((e, i) => slotHTML(s, i) + rowHTML(s, e, i, stOf)).join("") + slotHTML(s, s.blocks.length) + "</div></div>").join("") +
     '<button class="btn ghost" data-adds>+ 차시 추가</button></div>' +
-    '<aside class="store"><h3>블록 창고</h3><p class="small" style="margin:0">점선 = 제작 중 (학생에게 안 보임). 태그를 누르면 바뀌어요.</p>' +
+    '<aside class="store"><details data-editor-panel="store"' + (S.storeOpen ? ' open' : '') + '><summary>다른 활동 찾아 넣기</summary><p class="small">필요한 활동을 골라 현재 차시에 넣으세요. 점선은 제작 중인 활동이에요.</p>' +
     ["jump", "escape", "tower"].map((p) => '<div class="grp"><b>' + esc(PROJ[p]) + "</b>" + S.order.filter((id) => S.blocks[id].project === p).map((id) =>
       '<div class="sbk ' + (stOf(id) === "done" ? "" : "draft") + '" draggable="true" data-id="' + esc(id) + '"><span>' + esc(S.blocks[id].title) + '</span><span class="row" style="gap:4px"><button class="tg" data-st="' + esc(id) + '">' + (stOf(id) === "done" ? "완성" : "제작 중") + '</button><select data-put="' + esc(id) + '" aria-label="넣을 차시" class="tg"><option value="">넣기</option>' + sessionsOf(v).map((s) => '<option value="' + s.n + '">' + s.n + "차시</option>").join("") + "</select></span></div>").join("") + "</div>").join("") +
-    "</aside></div>" + cardPanel(v) +
+    "</details></aside></div><details class=\"teacher-tools teacher-card-tools\" data-editor-panel=\"cards\"" + (S.cardOpen ? ' open' : '') + "><summary>마법 카드 열림 설정</summary>" + cardPanel(v) + '</details>' +
     '<div class="savebar"><span class="small" id="sv">' + (S.dirty ? "저장 안 한 변경이 있어요" : (S.savedAt ? "초안 저장됨 · " + esc(S.savedAt) : "저장된 초안 없음")) + (S.pub ? " · 학생 화면 게시: " + esc(S.pub.at || "") + (S.pub.savedAt === S.savedAt ? " ✓ 최신" : " (게시 필요)") : "") + '</span><span class="row"><button class="btn ghost sm" data-undo ' + (S.hist.length ? "" : "disabled") + '>되돌리기</button><button class="btn sm" data-save>초안 저장</button><button class="btn ghost sm" data-publish>학생 화면에 게시</button></span></div><div class="msg" id="tmsg" role="status"></div></main>';
   return h;
 }
@@ -515,6 +516,7 @@ function moveBlock(id, from, idx, to, before) {
   let at = before == null ? dst.blocks.length : before;
   if (src === dst && idx < at) at--;
   dst.blocks.splice(Math.max(0, at), 0, ent);
+  S.edSession = to;
   S.pick = null; S.edit = null;
   route();
 }
@@ -556,7 +558,8 @@ function route() {
   else if (h.startsWith('screen/')) html = '<main id="class-screen"></main>';
   else html = notFound();
   $("#app").innerHTML = html;
-  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, selectedClass:S.edVenue,selectClass:id=>{S.edVenue=id;}, owner:S.owner, savePlan:saveClassPlan,copyClass:saveClassCopy,publishPlan:publishClassPlan }); return; }
+  if (h === 'teacher-edit') $$("[data-editor-panel]").forEach(panel => panel.addEventListener('toggle', () => { if (panel.dataset.editorPanel === 'store') S.storeOpen = panel.open; else S.cardOpen = panel.open; }));
+  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, selectedClass:S.edVenue,selectClass:id=>{S.edVenue=id;}, owner:S.owner, getSaveStatus:()=>({dirty:S.dirty,savedAt:S.savedAt,publishedAt:S.pub?.savedAt}), savePlan:saveClassPlan,copyClass:saveClassCopy,publishPlan:publishClassPlan }); return; }
   if (h.startsWith('screen/')) { DMClassroom.screen($('#class-screen'),h.slice(7)); return; }
   $$(".topnav [data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === h));
   // 비공개 메모는 강사 수업 도구에만 표시한다.
@@ -650,7 +653,8 @@ document.addEventListener("click", async (e) => {
     copyText(lines.map((l, i) => i + 1 + ". " + l).join("\n"), t);
   }
   /* 선생님 */
-  else if (d.ev) { S.edVenue = d.ev; route(); }
+  else if (d.ev) { S.edVenue = d.ev; S.edSession = 1; route(); }
+  else if (d.es) { S.edSession = +d.es; S.pick = null; S.edit = null; route(); }
   else if (d.co) { const k = d.co.lastIndexOf("|"); setCard(d.co.slice(0, k), "on", d.co.slice(k + 1)); }
   else if (d.cgo) {
     const [n, m] = d.cgo.split("|"), v = edVenue(); pushHist(); v.cards = v.cards || {};
@@ -658,10 +662,10 @@ document.addEventListener("click", async (e) => {
     route();
   }
   else if (d.st) { pushHist(); const cur = S.draft.status[d.st] || S.blocks[d.st].status; S.draft.status[d.st] = cur === "done" ? "draft" : "done"; route(); }
-  else if ("adds" in d) { pushHist(); const v = edVenue(), n = v.sessions.reduce((m, s) => Math.max(m, s.n), 0) + 1; v.sessions.push({ n, project: "tower", title: n + "차시", date: null, spell: "", blocks: [] }); route(); }
+  else if ("adds" in d) { pushHist(); const v = edVenue(), n = v.sessions.reduce((m, s) => Math.max(m, s.n), 0) + 1; v.sessions.push({ n, project: "tower", title: n + "차시", date: null, spell: "", blocks: [] }); S.edSession = n; route(); }
   else if (d.del) {
     if (t.dataset.sure !== "1") { t.dataset.sure = "1"; t.textContent = "정말 삭제?"; setTimeout(() => { if (t.isConnected) { t.dataset.sure = ""; t.textContent = "삭제"; } }, 3000); return; }
-    pushHist(); const v = edVenue(); v.sessions = v.sessions.filter((s) => s.n !== +d.del); v.sessions.sort((a, b) => a.n - b.n).forEach((s, i) => (s.n = i + 1)); route();
+    pushHist(); const v = edVenue(); v.sessions = v.sessions.filter((s) => s.n !== +d.del); v.sessions.sort((a, b) => a.n - b.n).forEach((s, i) => (s.n = i + 1)); S.edSession = Math.min(+d.del, v.sessions.length); route();
   }
   else if (d.slot) { const [n, i] = d.slot.split("|"); S.pick = { n: +n, i: +i, tab: "store" }; S.edit = null; route(); }
   else if (d.ptab) { if (S.pick) { S.pick.tab = d.ptab; route(); } }
