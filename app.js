@@ -480,7 +480,13 @@ async function publishClassPlan(venueId,n,blocks,expected,mode='content') {
     if(!live)throw Error('학생 화면의 차시를 찾지 못했어요. 먼저 수업 내용을 게시해 주세요.');
     next=DMClassModel.setLessonOpen(S.cur,venueId,n,live.open!==true);
   }
-  const published=await S.db.publish(next,sha);
+  // 강사 메모와 마법 주문은 PC 초안에만 남긴다.
+  const studentCopy=deep(next);
+  for(const venue of studentCopy.venues)for(const session of venue.sessions){
+    delete session.spell;
+    for(const entry of session.blocks)if(entry&&typeof entry==='object')delete entry.guide;
+  }
+  const published=await S.db.publish(studentCopy,sha);
   S.cur=published;
   const accessOpen=published.venues.find(v=>v.id===venueId)?.sessions.find(s=>s.n===Number(n))?.open===true;
   const status={at:new Date().toLocaleString('ko-KR'),savedAt:mode==='content'?S.savedAt:(S.pub?.savedAt||'')};

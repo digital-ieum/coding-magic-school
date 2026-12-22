@@ -126,7 +126,8 @@
       }
       if(v.mode==='demo'){
         const steps=DMCustom.steps(n);if(!steps.length)steps.push(n.demo||'실제 Studio에서 오늘 활동을 보여 주세요.');const parts=String(steps[Math.min(v.step,steps.length-1)]||'').split('|').map(x=>x.trim());
-        return head+'<div class="class-kicker">실제 Studio에서 시범 · '+(Math.min(v.step,steps.length-1)+1)+' / '+steps.length+'</div><h2>'+esc(parts[0]||n.t)+'</h2>'+(parts[1]?'<p class="class-lead">'+esc(parts[1])+'</p>':'')+(parts[2]?'<div class="class-hint">확인: '+esc(parts[2])+'</div>':'')+(n.code?'<details class="teacher-note-more"><summary>필요할 때 코드 보기</summary><pre class="class-focus-code"><code>'+esc(n.code)+'</code></pre></details>':'');
+        const plain=parts.length===1;
+        return head+'<div class="class-kicker">실제 Studio에서 시범 · '+(Math.min(v.step,steps.length-1)+1)+' / '+steps.length+'</div><h2>'+esc(plain?'시범 '+(Math.min(v.step,steps.length-1)+1):parts[0]||n.t)+'</h2>'+(plain?'<p class="class-lead">'+esc(parts[0])+'</p>':(parts[1]?'<p class="class-lead">'+esc(parts[1])+'</p>':'')+(parts[2]?'<div class="class-hint">확인: '+esc(parts[2])+'</div>':''))+(n.code?'<details class="teacher-note-more"><summary>필요할 때 코드 보기</summary><pre class="class-focus-code"><code>'+esc(n.code)+'</code></pre></details>':'');
       }
       if(v.mode==='review')return head+'<div class="class-kicker">복습 질문</div><h2>'+esc(n.review||'오늘 바꾼 것은 무엇인가요?')+'</h2>'+(v.reveal?'<div class="class-hint">'+esc(n.answer||'학생의 작품에서 확인해요.')+'</div>':'<p>아이들의 답을 들은 뒤 답 보여주기를 누르세요.</p>');
       return head+'<div class="class-kicker">추가 미션 · '+esc(levels[v.level])+'</div><h2>'+esc(n.t||b.title)+'</h2><p class="class-lead">'+esc(n[v.level]||'오늘 결과를 한 가지 바꾸어 비교해요.')+'</p>';
@@ -215,7 +216,7 @@
     const n=ctx.notes[b.id]||{};
     const guide=items[selected]?.block.guide||'';
     const part=(title,a)=>a?.length?'<h3>'+title+'</h3>'+list(a):'';
-    return '<details class="class-private"><summary>강사 메모 · 학생용 창에 표시되지 않아요</summary>'+button('강사 안내 수정','editguide')+(guide?'<p class="custom-text">'+esc(guide)+'</p>':'')+part('수업 전 점검',n.check)+part('순회 포인트',n.watch)+(n.qa?.length?'<h3>강사용 문항과 정답</h3>'+list(n.qa.map(q=>q.q+' → '+q.o[q.a])):'')+'<p>확장 화면이 없으면 위의 ‘이 화면 크게 보여주기’를 사용하세요.</p></details>';
+    return '<details class="class-private"'+(guide?' open':'')+'><summary>강사 메모 · 학생용 창에 표시되지 않아요</summary>'+button('강사 안내 수정','editguide')+(guide?'<p class="custom-text">'+esc(guide)+'</p>':'')+part('수업 전 점검',n.check)+part('순회 포인트',n.watch)+(n.qa?.length?'<h3>강사용 문항과 정답</h3>'+list(n.qa.map(q=>q.q+' → '+q.o[q.a])):'')+'<p>확장 화면이 없으면 위의 ‘이 화면 크게 보여주기’를 사용하세요.</p></details>';
   }
   function controls(b) {
     if(!b)return '';
