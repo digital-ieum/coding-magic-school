@@ -216,7 +216,8 @@
     const n=ctx.notes[b.id]||{};
     const guide=items[selected]?.block.guide||'';
     const part=(title,a)=>a?.length?'<h3>'+title+'</h3>'+list(a):'';
-    return '<details class="class-private"'+(guide?' open':'')+'><summary>강사 메모 · 학생용 창에 표시되지 않아요</summary>'+button('강사 안내 수정','editguide')+(guide?'<p class="custom-text">'+esc(guide)+'</p>':'')+part('수업 전 점검',n.check)+part('순회 포인트',n.watch)+(n.qa?.length?'<h3>강사용 문항과 정답</h3>'+list(n.qa.map(q=>q.q+' → '+q.o[q.a])):'')+'<p>확장 화면이 없으면 위의 ‘이 화면 크게 보여주기’를 사용하세요.</p></details>';
+    const details=part('수업 전 점검',n.check)+part('순회 포인트',n.watch)+(n.qa?.length?'<h3>강사용 문항과 정답</h3>'+list(n.qa.map(q=>q.q+' → '+q.o[q.a])):'');
+    return '<details class="class-private"'+(guide?' open':'')+'><summary>강사 메모 · 학생용 창에 표시되지 않아요</summary>'+button('강사 안내 수정','editguide')+(guide?'<p class="custom-text">'+esc(guide)+'</p>':'')+(details?'<details class="teacher-note-more"><summary>수업 전 점검 · 순회 · 정답</summary>'+details+'</details>':'')+'</details>';
   }
   function controls(b) {
     if(!b)return '';
