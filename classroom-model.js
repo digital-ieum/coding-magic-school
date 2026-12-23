@@ -14,11 +14,12 @@
     return (session.blocks || []).flatMap((entry, i) => {
       if (entry && entry.note) {const note=Custom.normalize(entry.note);return [{key:'note-'+i,block:{id:'note-'+i,title:note.t,goal:note.d,steps:[],custom:note,guide:String(entry.guide||'')},review:false}];}
       const id = typeof entry === 'string' ? entry : entry.id;
-      return blocks[id] ? [{ key: id + '-' + i, block: {...publicBlock(blocks[id]),guide:String(entry.guide||'')}, review: !!entry.review }] : [];
+      const overrides=entry && typeof entry==='object' && entry.overrides && typeof entry.overrides==='object'?copy(entry.overrides):null;
+      return blocks[id] ? [{ key: id + '-' + i, block: {...publicBlock(blocks[id]),...(overrides||{}),guide:String(entry.guide||'')}, overrides, review: !!entry.review }] : [];
     });
   }
   function entries(items) {
-    return items.map(it=>{const entry=it.block.id.startsWith('note-')?{note:Custom.normalize(it.block.custom||{t:it.block.title,d:it.block.goal})}:it.review?{id:it.block.id,review:true}:it.block.id;return it.block.guide?{...(typeof entry==='string'?{id:entry}:entry),guide:it.block.guide}:entry;});
+    return items.map(it=>{const entry=it.block.id.startsWith('note-')?{note:Custom.normalize(it.block.custom||{t:it.block.title,d:it.block.goal})}:it.review?{id:it.block.id,review:true}:it.block.id;const extra={};if(it.overrides)extra.overrides=copy(it.overrides);if(it.block.guide)extra.guide=it.block.guide;return Object.keys(extra).length?{...(typeof entry==='string'?{id:entry}:entry),...extra}:entry;});
   }
   function move(items, key, before) {
     const out=items.slice(),i=out.findIndex(it=>it.key===key);

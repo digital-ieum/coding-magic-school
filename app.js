@@ -28,6 +28,7 @@ const isOpen = (s) => s.open === true || S.preview || S.owner;
 const bid = (e) => typeof e === "string" ? e : (e && e.id) || null;
 const isRev = (e) => !!(e && typeof e === "object" && e.review);
 const noteOf = (e) => e && typeof e === "object" && e.note ? e.note : null;
+const lessonBlock = (e) => {const b=S.blocks[bid(e)];return b?{...b,...(e&&typeof e==='object'&&e.overrides||{})}:null;};
 const shown = (s) => s.blocks.filter((e) => noteOf(e) || (S.blocks[bid(e)] && (S.preview || statusOf(bid(e)) === "done")));
 function sessionOfBlock(id) {
   const ss = sessionsOf(venueObj(S.venue));
@@ -209,7 +210,7 @@ function renderSession(n) {
   else body = '<div class="list sec">' + list.map((e, i) => {
     const nt = noteOf(e);
     if (nt) return window.DMCustom.student(nt,i+1);
-    const id = bid(e), b = S.blocks[id];
+    const id = bid(e), b = lessonBlock(e);
     return '<a class="card' + (isRev(e) ? " rev" : "") + '" href="#b-' + esc(id) + "@" + s.n + '"><div class="row" style="justify-content:space-between"><h3>' + (i + 1) + ". " + (b.required === false ? '<span class="class-priority">선택 활동</span>' : "") + esc(b.title) + "</h3><span class=\"row\">" + (isRev(e) ? '<span class="chip rev">🔁 복습</span>' : "") + tags(b) + "</span></div><div class=\"small\">" + esc(b.sub || "") + "</div></a>";
   }).join("") + "</div>";
   let teach = "";
@@ -231,10 +232,10 @@ function studentGoals(b) {
 }
 /* ---------- 화면: 블록 ---------- */
 function renderBlock(id, sn) {
-  const b = S.blocks[id];
-  if (!b) return notFound();
+  if (!S.blocks[id]) return notFound();
   const firstStudio = /^j1-(start|camera|tools|stairs)$/.test(id);
   const s = (sn && sessionsOf(venueObj(S.venue)).find((x) => x.n === sn && x.blocks.some((e) => bid(e) === id))) || sessionOfBlock(id);
+  const b = lessonBlock(s?.blocks.find((e) => bid(e) === id)) || S.blocks[id];
   if (!S.preview && (!s || !isOpen(s) || statusOf(id) !== "done")) {
     return '<main class="wrap"><div class="crumb"><a href="#home">스테이지</a></div>' + (s && statusOf(id) === "done" ? lockBox(s) : '<div class="locked-box">' + LOCK + "<h2>준비 중이에요</h2></div>") + "</main>";
   }
@@ -507,7 +508,7 @@ async function publishDraft() {
 }
 /* 선생님 · 차시 순서표 한 줄 */
 function rowHTML(s, e, i, stOf) {
-  const nt = noteOf(e), id = bid(e), b = id && S.blocks[id];
+  const nt = noteOf(e), id = bid(e), b = lessonBlock(e);
   if (!nt && !b) return "";
   if (nt && S.edit && S.edit.n === s.n && S.edit.i === i) {
     return '<form class="orow onote-ed" data-n="' + s.n + '" data-i="' + i + '"><span class="on">' + (i + 1) + '</span><div class="ofields"><input type="text" name="t" value="' + esc(nt.t) + '" aria-label="활동 이름" required><textarea name="d" rows="2" aria-label="설명">' + esc(nt.d || "") + '</textarea></div><span class="oa"><button class="tg on">저장</button><button type="button" class="tg" data-ecancel>취소</button></span></form>';
@@ -557,7 +558,7 @@ function moveBlock(id, from, idx, to, before) {
 
 /* ---------- 크게 보기 ---------- */
 let BIG = null;
-function bigOpen(id) { const b = S.blocks[id]; BIG = { b, i: -1 }; bigDraw(); $("#big").hidden = false; $("#big button").focus(); }
+function bigOpen(id) { const m=location.hash.slice(1).split('@'),sn=Number(m[1]);const s=sessionsOf(venueObj(S.venue)).find(x=>x.n===sn);const b=lessonBlock(s?.blocks.find(e=>bid(e)===id))||S.blocks[id]; BIG = { b, i: -1 }; bigDraw(); $("#big").hidden = false; $("#big button").focus(); }
 function bigDraw() {
   const { b, i } = BIG, n = b.steps.length, el = $("#big");
   const body = i < 0 ? '<div class="bh">' + esc(b.title) + '</div><div class="bd">' + esc(b.goal || b.sub || "") + "</div>" : '<div class="bn">' + (i + 1) + '</div><div class="bh">' + esc(b.steps[i].t) + '</div><div class="bd">' + esc(b.steps[i].d || "") + "</div>";
@@ -713,8 +714,8 @@ document.addEventListener("click", async (e) => {
     if ("rm" in d) L.splice(i, 1);
     else if ("up" in d) { if (i > 0) L.splice(i - 1, 0, L.splice(i, 1)[0]); }
     else if ("dn" in d) { if (i < L.length - 1) L.splice(i + 1, 0, L.splice(i, 1)[0]); }
-    else if ("rev" in d) { const id = bid(L[i]); L[i] = isRev(L[i]) ? id : { id, review: true }; }
-    else if ("dup" in d) { const e = L[i]; L.splice(i + 1, 0, noteOf(e) ? deep(e) : { id: bid(e), review: true }); }
+    else if ("rev" in d) { const old=L[i],id=bid(old);L[i]={...(typeof old==='object'?old:{id}),id,review:!isRev(old)}; }
+    else if ("dup" in d) { const e = L[i]; L.splice(i + 1, 0, noteOf(e) ? deep(e) : {...(typeof e==='object'?deep(e):{id:bid(e)}),review:true}); }
     route();
   }
   else if ("undo" in d) { if (S.hist.length) { S.draft = JSON.parse(S.hist.pop()); S.dirty = true; route(); } }
