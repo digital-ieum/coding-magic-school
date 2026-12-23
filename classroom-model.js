@@ -121,7 +121,7 @@
     const next=copy(curriculum),v=copy(source);
     Object.assign(v,{id,name,courseId:courseId(source),courseTitle:courseTitle(source),kind:'class',copiedFrom:sourceId});
     // 새 반은 원본의 공개 이력을 물려받지 않고 전 차시 비공개로 시작한다.
-    v.sessions.forEach(s=>{s.date=null;s.open=false;});
+    delete v.libraryOnly;v.sessions.forEach(s=>{s.date=null;s.open=false;});
     next.venues.push(v);return next;
   }
   const model = { hasChanges,publishVenue,deferActivity, publicBlock, queue, entries, move, duplicateCustom, editSession, setLessonOpen, preservePublishedAccess, payload, upgradeLesson6,courseId,courseTitle,courses,copyClass };

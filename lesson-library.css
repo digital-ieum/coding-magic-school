@@ -1,0 +1,37 @@
+#lesson-bank{--edge:#39485e;--sky:#83d5ff;background:#111923;color:#edf5ff;border:1px solid #475974;border-radius:18px;padding:0;width:min(96vw,1650px);max-width:none;height:94vh;max-height:none;box-shadow:0 24px 90px #0008;font:16px/1.5 "Malgun Gothic",sans-serif;overflow:hidden}
+#lesson-bank[open]{display:grid;grid-template-rows:auto 1fr auto}
+#lesson-bank::backdrop{background:#030913cc}
+#lesson-bank *{box-sizing:border-box}
+#lesson-bank :is(header,footer,.bank-line,.bank-top,[data-row],article){display:flex;align-items:center;gap:10px}
+#lesson-bank header,#lesson-bank footer{padding:15px 22px;background:#1c2737;flex-wrap:wrap}
+#lesson-bank h2,#lesson-bank h3,#lesson-bank p{margin:0}
+#lesson-bank h2{font-size:23px;margin-right:8px}
+#lesson-bank h3{font-size:19px}
+#lesson-bank :is(i,strong,.bank-line input,article div){flex:1;min-width:0}
+#lesson-bank :is(select,button,input){padding:9px 12px;min-height:40px;font:inherit;font-size:15px;color:#edf5ff;background:#233145;border:1px solid #52637c;border-radius:8px}
+#lesson-bank select{max-width:26vw;text-overflow:ellipsis}
+#lesson-bank button{cursor:pointer;font-weight:bold}
+#lesson-bank button:hover,#lesson-bank button:focus-visible{border-color:var(--sky);background:#304a6a;color:white}
+#lesson-bank button:disabled{opacity:.45}
+#lesson-bank button.primary,#lesson-bank .chosen [data-action=select]{background:var(--sky);color:#09273e}
+#lesson-bank .bank-body{min-height:0;display:grid;grid-template-columns:32% 1fr}
+#lesson-bank aside,#lesson-bank section{min-height:0;display:flex;flex-direction:column;gap:12px;padding:18px 20px;min-width:0}
+#lesson-bank aside{background:#182231;border-right:1px solid var(--edge)}
+#lesson-bank aside select{max-width:100%;width:100%}
+#lesson-bank #bank-list,#lesson-bank #bank-board{overflow:auto;overscroll-behavior:contain;padding-right:8px;scrollbar-color:#475974 transparent}
+#lesson-bank article,#lesson-bank .bank-session{padding:14px;background:#202d3e;border:1px solid var(--edge);border-radius:12px;margin-bottom:12px}
+#lesson-bank article,#lesson-bank [data-row]{cursor:grab}
+#lesson-bank article:hover{border-color:var(--sky)}
+#lesson-bank small,#lesson-bank footer b,#lesson-bank [data-row] span{font-size:14px;color:var(--sky)}
+#lesson-bank article strong{display:block;margin:4px 0;overflow-wrap:anywhere}
+#lesson-bank article p{color:#bdcadb;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px}
+#lesson-bank .bank-top{justify-content:space-between}
+#lesson-bank .bank-session.chosen{border-color:var(--sky);background:#1a3247}
+#lesson-bank .bank-line{padding-bottom:10px}
+#lesson-bank .bank-line input{font-size:18px;font-weight:bold;background:#111b29}
+#lesson-bank [data-row]{padding:7px 12px;background:#111b29;border-top:3px solid transparent;margin-bottom:4px;border-radius:6px}
+#lesson-bank [data-row] button,#lesson-bank [data-action=delete]{font-size:14px;min-height:32px;padding:4px 10px}
+#lesson-bank [data-end]{color:#b3c5db;text-align:center;border:1px dashed #56718d;border-radius:8px;padding:9px;font-size:14px}
+#lesson-bank .drop{border-top:3px solid #65edc2;background:#194b44}
+#lesson-bank footer{gap:20px;font-size:15px}
+

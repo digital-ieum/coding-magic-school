@@ -8,7 +8,7 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 const S = { simCode: {}, cards: [], cardMap: {}, scripts: [], scriptMap: {}, blocks: {}, order: [], cur: null, help: null, venue: null, owner: false, db: null, preview: false, draft: null, hist: [], dirty: false, notes: {}, edVenue: null, edSession: 1, storeOpen: false, cardOpen: false, savedAt: "" };
-const PROJ = { jump: "점프맵", escape: "방탈출", tower: "타워" };
+const PROJ = { jump: "점프맵", escape: "방탈출", tower: "타워", general: "공통" };
 const FR = { f1: "닿으면 틀(틀 1)", f2: "반복 틀(틀 2)" };
 const ICON = {
   jump: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="28" width="10" height="5" rx="2" fill="#ffcf33"/><rect x="15" y="20" width="10" height="5" rx="2" fill="#fff"/><rect x="27" y="11" width="10" height="5" rx="2" fill="#ff8a1f"/><circle cx="20" cy="13" r="3.5" fill="#fff"/></svg>',
@@ -190,7 +190,7 @@ function renderHome() {
     ["jump", "escape", "tower"].filter((p) => range(p)).map((p) => '<li><i style="background:var(--' + p + ')"></i>' + esc(PROJ[p]) + " <small>" + range(p) + "</small></li>").join("") +
     '<li><i class="k-seal"></i>준비 중 <small>선생님이 차시를 공개하면 열려요</small></li></ul></div>' +
     '<div class="course-visual" aria-hidden="true"></div>'+
-    '<div class="stage-panel"><div class="stage-heading"><div><span>12차시 지도</span><h2>차시 고르기</h2></div><p>오늘 배울 차시를 골라요. 닫힌 차시는 선생님이 공개하면 열려요.</p></div><div class="tower' + (intro ? " rise" : "") + '">' + floors + '</div></div>'+
+    '<div class="stage-panel"><div class="stage-heading"><div><span>'+N+'차시 지도</span><h2>차시 고르기</h2></div><p>오늘 배울 차시를 골라요. 닫힌 차시는 선생님이 공개하면 열려요.</p></div><div class="tower' + (intro ? " rise" : "") + '">' + floors + '</div></div>'+
     "</div></section>" +
     '<main class="wrap"><div class="quick">' +
     '<a class="qk" href="#cards">' + QK.cards + "<b>마법 카드</b><span>" + got + " / " + allCards().length + "장 모았어요</span></a>" +
@@ -450,9 +450,24 @@ function unsaved(id){
 async function persistVenue(draft,id,savedAt){
   const merged=deep(S.persisted);
   const index=merged.venues.findIndex(v=>v.id===id);
+  // 마지막 사본을 차시에서 빼더라도 직접 만든 활동은 비공개 자료실에 남긴다.
+  const catalogue=new Map();
+  const keep=e=>{
+    if(!e?.note&&!e?.overrides)return;
+    const entry=deep(e);delete entry.guide;
+    catalogue.set(JSON.stringify(entry),entry);
+  };
+  (merged.activityLibrary||[]).forEach(keep);
+  const edited=draft.venues.find(v=>v.id===id);
+  for(const v of [merged.venues[index],edited])for(const s of v?.sessions||[])s.blocks.forEach(keep);
+  const inUse=new Set();
+  for(const v of [...merged.venues.filter(v=>v.id!==id),edited])for(const s of v.sessions)for(const item of s.blocks){
+    if(item?.note||item?.overrides){const entry=deep(item);delete entry.guide;inUse.add(JSON.stringify(entry));}
+  }
+  merged.activityLibrary=[...catalogue].filter(([key])=>!inUse.has(key)).map(([,entry])=>entry);
   merged.venues[index<0?merged.venues.length:index]=deep(draft.venues.find(v=>v.id===id));
   await S.db.doc('teacher/draft').set({json:JSON.stringify(merged),savedAt});
-  S.persisted=merged;S.draft=draft;S.savedAt=savedAt;S.hist=[];
+  draft.activityLibrary=merged.activityLibrary;S.persisted=merged;S.draft=draft;S.savedAt=savedAt;S.hist=[];
   S.dirty=draft.venues.some(v=>unsaved(v.id));
 }
 async function saveDraft() {
@@ -485,6 +500,7 @@ async function publishClassPlan(venueId,n,blocks,expected,mode='content') {
   if(!S.owner||!S.db)throw Error('먼저 GitHub에 연결해 주세요.');
   if(mode!=='content'&&mode!=='access')throw Error('게시 작업 종류를 확인해 주세요.');
   let next;
+  if(S.draft?.venues.find(v=>v.id===venueId)?.libraryOnly)throw Error('기본안은 기관·반으로 복사한 뒤 게시해 주세요.');
   if(mode==='content'){
     let draft=deep(S.draft||S.cur);
     if(blocks)draft=DMClassModel.editSession(draft,venueId,n,blocks,expected);
@@ -587,6 +603,23 @@ function bigDraw() {
 function bigMove(d) { if (!BIG) return; BIG.i = Math.max(-1, Math.min(BIG.b.steps.length - 1, BIG.i + d)); bigDraw(); }
 function bigClose() { BIG = null; $("#big").hidden = true; }
 
+async function launchLibrary(){
+  if(!S.owner||!S.draft||location.hash!=='#teacher')return;
+  if(document.querySelector('.class-savebar [disabled][data-class="saveplan"]'))return;
+  try{
+    const {openLibrary}=await import('./lesson-library.js');
+    openLibrary({draft:deep(S.draft),blocks:S.blocks,id:edVenue().id,
+      async save(v){
+        const next=deep(S.draft),i=next.venues.findIndex(x=>x.id===v.id);
+        next.venues[i<0?next.venues.length:i]=deep(v);
+        await persistVenue(next,v.id,new Date().toLocaleString('ko-KR'));
+        S.edVenue=v.id;
+        try{localStorage.setItem('dm-class-selected-venue',v.id);}catch{}
+        route();
+        return deep(S.persisted.activityLibrary);
+      }});
+  }catch(e){alert(e.message);}
+}
 /* ---------- 라우터 ---------- */
 function route() {
   if(S.invalidClass)return;
@@ -616,7 +649,7 @@ function route() {
   else html = notFound();
   $("#app").innerHTML = html;
   if (h === 'teacher-edit') $$("[data-editor-panel]").forEach(panel => panel.addEventListener('toggle', () => { if (panel.dataset.editorPanel === 'store') S.storeOpen = panel.open; else S.cardOpen = panel.open; }));
-  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, selectedClass:S.edVenue,selectClass:id=>{if(S.edVenue!==id)S.hist=[];S.edVenue=id;}, owner:S.owner, getSaveStatus:()=>({dirty:unsaved(S.edVenue),savedAt:S.savedAt,publishedAt:S.pub?.savedAt}), savePlan:saveClassPlan,copyClass:saveClassCopy,publishPlan:publishClassPlan }); return; }
+  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, selectedClass:S.edVenue,selectClass:id=>{if(S.edVenue!==id)S.hist=[];S.edVenue=id;}, owner:S.owner, getSaveStatus:()=>({dirty:unsaved(S.edVenue),savedAt:S.savedAt,publishedAt:S.pub?.savedAt}), openLibrary:launchLibrary,savePlan:saveClassPlan,copyClass:saveClassCopy,publishPlan:publishClassPlan }); return; }
   if (h.startsWith('screen/')) { DMClassroom.screen($('#class-screen'),h.slice(7)); return; }
   $$(".topnav [data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === h));
   // 비공개 메모는 강사 수업 도구에만 표시한다.
