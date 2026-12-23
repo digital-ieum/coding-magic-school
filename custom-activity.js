@@ -3,7 +3,7 @@
   'use strict';
   const fields={t:120,d:6000,demo:6000,code:12000,review:3000,answer:3000,min:4000,basic:4000,chal:4000,demoSteps:12000,start:3000,words:2000};
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  function normalize(value={}){const n={t:String(value.t||'활동').slice(0,120),d:String(value.d||'').slice(0,6000)};for(const k of Object.keys(fields).slice(2))if(typeof value[k]==='string'&&value[k])n[k]=value[k].slice(0,fields[k]);return n;}
+  function normalize(value={}){const n={t:String(value.t||'활동').slice(0,120),d:String(value.d||'').slice(0,6000)};for(const k of Object.keys(fields).slice(2))if(typeof value[k]==='string'&&value[k])n[k]=value[k].slice(0,fields[k]);if(/^(jump|tower):(?:[0-9]|1[0-9]|2[0-3])$/.test(value.visualRef||''))n.visualRef=value.visualRef;return n;}
   const para=(text,fallback)=>'<p class="custom-text">'+esc(text||fallback)+'</p>';
   function steps(n){return String(n.demoSteps||n.demo||'').split('\n').map(s=>s.trim()).filter(Boolean);}
   function demoCard(n,step=0,student=false){const visual=root.DMJumpVisual?.demo(n,step,student);if(visual)return visual;const a=steps(n),i=Math.min(Math.max(0,Number(step)||0),Math.max(0,a.length-1));const parts=(a[i]||'시범을 준비하고 있어요.').split('|');
