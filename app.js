@@ -34,6 +34,12 @@ function sessionOfBlock(id) {
   const ss = sessionsOf(venueObj(S.venue));
   return ss.find((s) => s.blocks.some((e) => bid(e) === id && !isRev(e))) || ss.find((s) => s.blocks.some((e) => bid(e) === id)) || null;
 }
+function blockForCurrentPage(id) {
+  const sn=Number(location.hash.slice(1).split('@')[1]);
+  const s=sessionsOf(venueObj(S.venue)).find(x=>x.n===sn&&x.blocks.some(e=>bid(e)===id))||sessionOfBlock(id);
+  return lessonBlock(s?.blocks.find(e=>bid(e)===id))||S.blocks[id];
+}
+const simKey=(id,i)=>S.venue+':'+Number(location.hash.slice(1).split('@')[1])+':'+id+':'+i;
 /* 코드 카드는 해당 차시를 공개하면 함께 보인다. */
 const allCards = () => S.scripts.concat(S.cards);
 const cardById = (id) => S.scriptMap[id] || S.cardMap[id];
@@ -558,7 +564,7 @@ function moveBlock(id, from, idx, to, before) {
 
 /* ---------- 크게 보기 ---------- */
 let BIG = null;
-function bigOpen(id) { const m=location.hash.slice(1).split('@'),sn=Number(m[1]);const s=sessionsOf(venueObj(S.venue)).find(x=>x.n===sn);const b=lessonBlock(s?.blocks.find(e=>bid(e)===id))||S.blocks[id]; BIG = { b, i: -1 }; bigDraw(); $("#big").hidden = false; $("#big button").focus(); }
+function bigOpen(id) { const b=blockForCurrentPage(id); BIG = { b, i: -1 }; bigDraw(); $("#big").hidden = false; $("#big button").focus(); }
 function bigDraw() {
   const { b, i } = BIG, n = b.steps.length, el = $("#big");
   const body = i < 0 ? '<div class="bh">' + esc(b.title) + '</div><div class="bd">' + esc(b.goal || b.sub || "") + "</div>" : '<div class="bn">' + (i + 1) + '</div><div class="bh">' + esc(b.steps[i].t) + '</div><div class="bd">' + esc(b.steps[i].d || "") + "</div>";
@@ -607,7 +613,7 @@ function route() {
 function mountBuilds() {
   if (!window.DMBuild) return;
   $$("[data-build]").forEach((el) => {
-    const b = S.blocks[el.dataset.build]; if (!b || !b.build) return;
+    const b = blockForCurrentPage(el.dataset.build); if (!b || !b.build) return;
     const lis = Array.from(el.closest(".zone").querySelectorAll(".steps li"));
     lis.forEach((li, i) => { li.tabIndex = 0; li.setAttribute("role", "button"); li.onclick = () => el.go(i); li.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.go(i); } }; });
     el._onStep = (k) => lis.forEach((li, i) => { li.classList.toggle("cur", i === k); li.classList.toggle("done", i < k); });
@@ -621,8 +627,8 @@ function mountDemos() {
 function mountSims() {
   if (!window.DMSim) return;
   $$("[data-sim]").forEach((el) => {
-    const key = el.dataset.sim, [id, i] = key.split(":");
-    const b = S.blocks[id]; if (!b || !b.codes[+i]) return;
+    const [id, i] = el.dataset.sim.split(":"),key=simKey(id,i);
+    const b = blockForCurrentPage(id); if (!b || !b.codes[+i]) return;
     window.DMSim.mount(el, S.simCode[key] || b.codes[+i].code, { onChange: (c) => { S.simCode[key] = c; } });
   });
 }
@@ -663,7 +669,7 @@ document.addEventListener("click", async (e) => {
   const t = e.target.closest("button,[data-q]");
   if (!t) return;
   const d = t.dataset;
-  if (d.copy) { const [id, i] = d.copy.split(":"); copyText(S.simCode[d.copy] || S.blocks[id].codes[+i].code, t); }
+  if (d.copy) { const [id, i] = d.copy.split(":"); const code=blockForCurrentPage(id)?.codes?.[+i]?.code;if(code!=null)copyText(S.simCode[simKey(id,i)] || code, t); }
   else if (d.skel) copyText(d.skel === "1" ? SKEL1 : SKEL2, t);
   else if ("run" in d) runCheck(d.run, d.mode || "fix");
   else if (d.scopy) { const c = S.scriptMap[d.scopy]; if (c) copyText(c.code, t); }
