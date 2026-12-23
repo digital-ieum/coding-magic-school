@@ -31,3 +31,13 @@
 .activity-look section p{margin:0 0 12px;font-size:inherit}.activity-look h3,.activity-look summary,.activity-look b{color:#8bcbff}.activity-look h3{font-size:17px;margin:12px 0 4px}
 #lesson-bank article{flex-wrap:wrap}#lesson-bank article>div{flex-basis:100%}#lesson-bank article button{padding:5px 10px;min-height:34px}
 @media(max-width:1200px){.org-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.org{padding-inline:20px}.org-data{padding-inline:14px;gap:10px}}
+
+.org-data{grid-template-columns:1.3fr 1fr 1fr minmax(325px,auto)}
+.org [hidden]{display:none!important}
+.org-tools,.org-shelf article{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:16px 20px;background:#121d2e}
+.org-tools small{width:100%}.org-tools b,.org-shelf strong{margin-right:auto}
+.org [data-board=trash]{color:#ffc2bd;border-color:#ae6765}
+.org-shelves{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px}
+.org-shelf{flex:1;padding:8px 16px;background:#1a2535;border:1px solid var(--edge);border-radius:12px}
+.org-shelf[open]{flex-basis:100%}.org-shelf article{margin-bottom:8px}
+#org-search{background:#111e2e;color:white;font:inherit;padding:10px 16px;margin-bottom:14px;border-radius:10px;border:1px solid #516278;width:min(430px,100%)}

@@ -467,8 +467,11 @@ async function persistVenue(draft,id,savedAt){
     if(item?.note||item?.overrides){const entry=deep(item);delete entry.guide;inUse.add(JSON.stringify(entry));}
   }
   merged.activityLibrary=[...catalogue].filter(([key])=>!inUse.has(key)).map(([,entry])=>entry);
+  const reset=merged.progressBackup?.[id];
+  if(reset&&(edited.sessions.some(s=>s.completedAt)||JSON.stringify(reset.titles)!==JSON.stringify(edited.sessions.map(s=>s.title))))delete merged.progressBackup[id];
   merged.venues[index<0?merged.venues.length:index]=deep(draft.venues.find(v=>v.id===id));
   await S.db.doc('teacher/draft').set({json:JSON.stringify(merged),savedAt});
+  if(merged.progressBackup)draft.progressBackup=deep(merged.progressBackup);
   draft.activityLibrary=merged.activityLibrary;S.persisted=merged;S.draft=draft;S.savedAt=savedAt;S.hist=[];
   S.dirty=draft.venues.some(v=>unsaved(v.id));
 }
@@ -605,12 +608,12 @@ function bigDraw() {
 function bigMove(d) { if (!BIG) return; BIG.i = Math.max(-1, Math.min(BIG.b.steps.length - 1, BIG.i + d)); bigDraw(); }
 function bigClose() { BIG = null; $("#big").hidden = true; }
 
-async function launchLibrary(){
+async function launchLibrary(targetId){
   if(!S.owner||!S.draft||!['#teacher','#teacher-dashboard'].includes(location.hash))return;
   if(document.querySelector('.class-savebar [disabled][data-class="saveplan"]'))return;
   try{
-    const {openLibrary}=await import('./lesson-library.js?v=board1');
-    openLibrary({draft:deep(S.draft),blocks:S.blocks,id:edVenue().id,
+    const {openLibrary}=await import('./lesson-library.js?v=board2');
+    openLibrary({draft:deep(S.draft),blocks:S.blocks,id:targetId||edVenue().id,
       async save(v){
         const next=deep(S.draft),i=next.venues.findIndex(x=>x.id===v.id);
         next.venues[i<0?next.venues.length:i]=deep(v);
@@ -621,6 +624,57 @@ async function launchLibrary(){
         return deep(S.persisted.activityLibrary);
       }});
   }catch(e){alert(e.message);}
+}
+async function manageVenue(id,action,name){
+  if(!S.owner||!S.db)throw Error('수업관리에서 다시 열어 주세요.');
+  const draft=deep(S.draft),held=draft.retired||=[];
+  const v=draft.venues.find(x=>x.id===id),stored=held.find(x=>x.venue.id===id);
+  if(!(v||stored)||DMClassModel.isTemplate(v||stored.venue))throw Error('기관 반만 관리할 수 있어요.');
+  if(S.dirty||S.draft.venues.some(x=>unsaved(x.id)||DMClassroom.pendingPlan(x)))throw Error('편집 중인 활동과 차시를 먼저 저장해 주세요.');
+  const live=S.cur.venues.find(x=>x.id===id);
+  let next=null;
+  if(action==='rename'&&v){
+    name=name?.trim();
+    if(!name||name.length>80)throw Error('새 이름을 1~80자로 입력해 주세요.');
+    if(draft.venues.some(x=>x.id!==id&&x.name===name)||held.some(x=>x.venue.name===name))throw Error('이미 사용 중인 이름이에요.');
+    v.name=name;
+  }else if(action==='reset'&&v){
+    if(live?.sessions.some(s=>s.open))throw Error('열린 수업을 먼저 종료해 주세요.');
+    const completed=v.sessions.map(s=>s.completedAt||null);
+    if(!completed.some(Boolean))throw Error('초기화할 완료 기록이 없어요.');
+    draft.progressBackup||={};draft.progressBackup[id]={completed,titles:v.sessions.map(s=>s.title)};
+    for(const s of v.sessions)delete s.completedAt;
+  }else if(action==='undoReset'&&v){
+    const back=draft.progressBackup?.[id];
+    if(!back||v.sessions.some(s=>s.completedAt)||JSON.stringify(back.titles)!==JSON.stringify(v.sessions.map(s=>s.title)))throw Error('진도 또는 차시 구성이 바뀌어 복원할 수 없어요.');
+    v.sessions.forEach((s,i)=>{if(back.completed[i])s.completedAt=back.completed[i];});
+    delete draft.progressBackup[id];
+  }else if((action==='archive'||action==='trash')&&v){
+    if(draft.venues.length===1)throw Error('기본안을 하나 이상 남겨 주세요.');
+    draft.venues=draft.venues.filter(x=>x.id!==id);
+    for(const s of v.sessions)s.open=false;
+    held.push({venue:v,state:action,at:new Date().toISOString()});
+    if(live){
+      next=deep(S.cur);next.venues=next.venues.filter(x=>x.id!==id);
+      if(!next.venues.length)throw Error('마지막 게시 반은 먼저 다른 반을 게시한 뒤 보관할 수 있어요.');
+    }
+  }else if(action==='restore'&&stored&&!v){
+    if(draft.venues.some(x=>x.name===stored.venue.name&&DMClassModel.courseId(x)===DMClassModel.courseId(stored.venue)))throw Error('같은 이름의 반이 있습니다. 운영 중인 반의 이름을 먼저 바꿔 주세요.');
+    draft.venues.push(stored.venue);held.splice(held.indexOf(stored),1);
+  }else if(action==='trash'&&stored?.state==='archive'){
+    stored.state='trash';stored.at=new Date().toISOString();
+  }else throw Error('반 상태를 다시 확인해 주세요.');
+  if(next&&location.hostname==="127.0.0.1"){
+    const latest=await fetch('data/curriculum.json',{cache:'no-store'});
+    if(!latest.ok||JSON.stringify(await latest.json())!==JSON.stringify(S.cur))throw Error('게시본이 바뀌었어요. 새로고침 후 다시 시도하세요.');
+  }
+  if(next)S.cur=await S.db.publish(next,sha,S.cur);
+  try{await S.db.doc('teacher/draft').set({json:JSON.stringify(draft),savedAt:new Date().toLocaleString('ko-KR')});}
+  catch(err){if(next)throw Error('게시 철회는 완료됐지만 PC 보관에 실패했어요. 새로고침 후 다시 시도하세요. '+err.message);throw err;}
+  S.draft=draft;S.persisted=deep(draft);S.hist=[];S.dirty=false;
+  if(!draft.venues.some(x=>x.id===S.edVenue)){S.edVenue=draft.venues[0].id;S.edSession=1;}
+  if(!S.cur.venues.some(x=>x.id===S.venue))S.venue=S.cur.venues[0].id;
+  if(location.hash==='#teacher-dashboard')route();
 }
 async function markProgress(id,n){
   if(!S.owner||unsaved(id))throw Error('이 반의 편집 내용을 먼저 저장해 주세요.');
@@ -665,7 +719,7 @@ function route() {
   else html = notFound();
   $("#app").innerHTML = html;
   if(h==='teacher-dashboard'){
-    if(S.owner&&S.draft)DMOverview.mount($('#org-root'),{draft:deep(S.draft),live:S.cur,blocks:S.blocks,dirty:unsaved,pendingPlan:DMClassroom.pendingPlan,go:goLesson,mark:markProgress,copy:saveClassCopy,library:launchLibrary});
+    if(S.owner&&S.draft)DMOverview.mount($('#org-root'),{draft:deep(S.draft),live:S.cur,blocks:S.blocks,dirty:unsaved,manage:manageVenue,pendingPlan:DMClassroom.pendingPlan,go:goLesson,mark:markProgress,copy:saveClassCopy,library:launchLibrary});
     return;
   }
   if (h === 'teacher-edit') $$("[data-editor-panel]").forEach(panel => panel.addEventListener('toggle', () => { if (panel.dataset.editorPanel === 'store') S.storeOpen = panel.open; else S.cardOpen = panel.open; }));
