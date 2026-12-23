@@ -43,6 +43,7 @@
   function setLessonOpen(curriculum,venueId,n,open) {
     const next=copy(curriculum),session=next.venues.find(v=>v.id===venueId)?.sessions.find(s=>s.n===Number(n));
     if(!session)throw Error('공개할 차시를 찾지 못했어요.');
+    if(open)for(const other of next.venues.find(v=>v.id===venueId).sessions)other.open=false;
     session.open=open===true;return next;
   }
   function preservePublishedAccess(draft,published) {
@@ -51,6 +52,36 @@
       const live=published.venues.find(v=>v.id===venue.id)?.sessions.find(s=>s.n===session.n);
       session.open=live?.open===true;
     }
+    return next;
+  }
+  function publishVenue(draft,live,id){
+    const next=copy(live),i=next.venues.findIndex(v=>v.id===id);
+    const source=draft.venues.find(v=>v.id===id);
+    if(!source?.sessions.length)throw Error('한 차시 이상 있어야 게시할 수 있어요.');
+    const v=copy(source),old=next.venues[i];
+    const active=old?.sessions.find(s=>s.open===true);
+    for(const session of v.sessions){
+      session.open=active?.n===session.n && old.sessions.length===v.sessions.length;
+      delete session.spell;
+      for(const entry of session.blocks)if(entry && typeof entry==='object')delete entry.guide;
+    }
+    if(i<0)next.venues.push(v);else next.venues[i]=v;
+    return next;
+  }
+  function hasChanges(draft,live,id){
+    const original=live.venues.find(v=>v.id===id);
+    if(!original)return true;
+    const current=publishVenue(draft,live,id).venues.find(v=>v.id===id);
+    const normalized=v=>JSON.stringify(v,(key,value)=>key==='open'||key==='spellHash'?undefined:value);
+    return normalized(current)!==normalized(original);
+  }
+  function deferActivity(draft,id,n,blocks,expected,index,targetBlocks,targetBase){
+    const next=editSession(draft,id,n,blocks,expected);
+    const sessions=next.venues.find(v=>v.id===id).sessions;
+    const from=sessions.find(s=>s.n===n),to=sessions.find(s=>s.n===n+1);
+    if(!to||!from.blocks[index]||JSON.stringify(to.blocks)!==targetBase)throw Error('다음 차시 구성을 확인해 주세요.');
+    const [entry]=from.blocks.splice(index,1);
+    to.blocks=[entry,...copy(targetBlocks)];
     return next;
   }
   function payload(item, view, session) {
@@ -93,7 +124,7 @@
     v.sessions.forEach(s=>{s.date=null;s.open=false;});
     next.venues.push(v);return next;
   }
-  const model = { publicBlock, queue, entries, move, duplicateCustom, editSession, setLessonOpen, preservePublishedAccess, payload, upgradeLesson6,courseId,courseTitle,courses,copyClass };
+  const model = { hasChanges,publishVenue,deferActivity, publicBlock, queue, entries, move, duplicateCustom, editSession, setLessonOpen, preservePublishedAccess, payload, upgradeLesson6,courseId,courseTitle,courses,copyClass };
   if (typeof module !== 'undefined') module.exports = model;
   root.DMClassModel = model;
 })(typeof window === 'undefined' ? globalThis : window);

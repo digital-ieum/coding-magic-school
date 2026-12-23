@@ -18,7 +18,7 @@ const ICON = {
 const LOCK = '<svg viewBox="0 0 70 70" aria-hidden="true"><circle cx="35" cy="35" r="30" fill="none" stroke="#ffd24a" stroke-width="4"/><circle cx="35" cy="35" r="20" fill="none" stroke="#ffd24a" stroke-width="2" stroke-dasharray="4 4"/><circle cx="35" cy="31" r="5.5" fill="#ffd24a"/><path d="M32 34h6l2 11h-10z" fill="#ffd24a"/></svg>';
 
 /* ---------- 데이터 ---------- */
-const statusOf = (id) => ((S.cur && S.cur.status) || {})[id] || (S.blocks[id] ? S.blocks[id].status : "draft");
+const statusOf = (id) => (S.cur?.venues.find(v=>v.id===S.venue)?.status?.[id] || S.cur?.status?.[id]) || (S.blocks[id] ? S.blocks[id].status : "draft");
 const venueObj = (id) => S.cur.venues.find((v) => v.id === id) || S.cur.venues[0];
 const sessionsOf = (v) => (v.sessions || []).slice().sort((a, b) => a.n - b.n);
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
@@ -32,7 +32,7 @@ const lessonBlock = (e) => {const b=S.blocks[bid(e)];return b?{...b,...(e&&typeo
 const shown = (s) => s.blocks.filter((e) => noteOf(e) || (S.blocks[bid(e)] && (S.preview || statusOf(bid(e)) === "done")));
 function sessionOfBlock(id) {
   const ss = sessionsOf(venueObj(S.venue));
-  return ss.find((s) => s.blocks.some((e) => bid(e) === id && !isRev(e))) || ss.find((s) => s.blocks.some((e) => bid(e) === id)) || null;
+  return ss.find(s=>s.open===true&&s.blocks.some(e=>bid(e)===id)) || ss.find((s) => s.blocks.some((e) => bid(e) === id && !isRev(e))) || ss.find((s) => s.blocks.some((e) => bid(e) === id)) || null;
 }
 function blockForCurrentPage(id) {
   const sn=Number(location.hash.slice(1).split('@')[1]);
@@ -249,7 +249,7 @@ function renderBlock(id, sn) {
   const free = true; // 시작용 코드는 검사 전에도 복사할 수 있어요.
   let h = '<main class="wrap"><div class="crumb"><a href="#home">스테이지</a><span>›</span>' + (s ? '<a href="#s-' + s.n + '">' + s.n + "차시 " + esc(s.title) + "</a>" : "") + "</div>";
   h += '<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h1>' + esc(b.title) + '</h1><p class="small" style="margin:6px 0 0">' + esc(b.sub || "") + '</p></div><div class="row">' + tags(b) + (b.steps ? '<button class="btn ghost sm" data-big="' + esc(id) + '">크게 보기</button>' : "") + "</div></div>";
-  if (S.owner) h += '<p class="small">선생님 계정으로 확인 중이에요. <a href="?student=1#home" target="_blank" rel="noopener">실제 학생 화면 열기</a></p>';
+  if (S.owner) h += '<p class="small">선생님 계정으로 확인 중이에요. <a href="?student=1&amp;class=' + encodeURIComponent(S.venue) + '#home" target="_blank" rel="noopener">실제 학생 화면 열기</a></p>';
   if (b.from && b.from.length) h += '<p class="small from">처음 배운 곳 · ' + b.from.filter((f) => S.blocks[f]).map((f) => { const fs = sessionOfBlock(f); return '<a href="#b-' + esc(f) + '">' + (fs ? fs.n + "차시 " : "") + esc(S.blocks[f].title) + "</a>"; }).join(" · ") + "</p>";
   if (b.goal && !b.build) h += '<p class="goal-line">' + esc(b.goal) + "</p>";
   if (b.levels && !b.build) h += studentGoals(b);
@@ -364,7 +364,7 @@ function notFound() { return '<main class="wrap"><h1>길을 잃었어요</h1><p>
 /* ---------- 선생님 모드 ---------- */
 function deep(o) { return JSON.parse(JSON.stringify(o)); }
 function edVenue() { return S.draft.venues.find((v) => v.id === S.edVenue) || S.draft.venues[0]; }
-function pushHist() { S.hist.push(JSON.stringify(S.draft)); if (S.hist.length > 40) S.hist.shift(); S.dirty = true; }
+function pushHist() { S.hist.push(JSON.stringify(edVenue())); if (S.hist.length > 40) S.hist.shift(); S.dirty = true; }
 function warnings() {
   const out = [], v = edVenue(), taught = new Set(), seen = {};
   let drafts = 0;
@@ -373,7 +373,7 @@ function warnings() {
     (b.needs || []).forEach((nd) => { if (!taught.has(nd)) out.push(s.n + "차시 「" + b.title + "」: 아직 안 배운 " + FR[nd] + "이 필요해요. 앞 차시로 배울 블록을 옮기거나 이 블록을 뒤로."); });
     (b.teaches || []).forEach((t) => taught.add(t));
     if (isRev(e)) { /* 복습은 일부러 다시 넣은 것 */ } else if (seen[id]) out.push("「" + b.title + "」이 " + seen[id] + "차시와 " + s.n + "차시에 두 번 들어 있어요."); else seen[id] = s.n;
-    if (!isRev(e) && (S.draft.status[id] || b.status) !== "done") drafts++;
+    if (!isRev(e) && (edVenue().status?.[id] || S.draft.status[id] || b.status) !== "done") drafts++;
   }));
   if (drafts) out.push("제작 중 블록 " + drafts + "개는 학생 화면에 보이지 않아요.");
   return out;
@@ -381,7 +381,7 @@ function warnings() {
 function renderTeacher() {
   if (!S.owner) return '<main class="wrap"><h1>교육과정 편집·비공개 메모 연결</h1><p><a href="#teacher">오늘 수업으로 돌아가기</a></p><p>GitHub의 교사용 비공개 저장소에 연결해요. 토큰은 이 화면에서만 쓰고 저장하지 않아요.</p><form id="admin-login" class="card sec" style="max-width:620px"><label for="gh-token">교사용 GitHub 토큰</label><input id="gh-token" name="token" type="password" autocomplete="off" required style="display:block;width:100%;margin:8px 0 14px"><button class="btn">연결하기</button><p id="login-msg" class="msg" role="status"></p></form></main>';
   if (!S.draft) return '<main class="wrap"><h1>선생님 모드</h1><p>불러오는 중…</p></main>';
-  const v = edVenue(), st = S.draft.status, lessons = sessionsOf(v);
+  const v = edVenue(), st = {...S.draft.status,...v.status}, lessons = sessionsOf(v);
   const activeLesson = lessons.some(s => s.n === S.edSession) ? S.edSession : lessons[0]?.n;
   const stOf = (id) => st[id] || S.blocks[id].status;
   const ws = warnings();
@@ -399,7 +399,7 @@ function renderTeacher() {
     ["jump", "escape", "tower"].map((p) => '<div class="grp"><b>' + esc(PROJ[p]) + "</b>" + S.order.filter((id) => S.blocks[id].project === p).map((id) =>
       '<div class="sbk ' + (stOf(id) === "done" ? "" : "draft") + '" draggable="true" data-id="' + esc(id) + '"><span>' + esc(S.blocks[id].title) + '</span><span class="row" style="gap:4px"><button class="tg" data-st="' + esc(id) + '">' + (stOf(id) === "done" ? "완성" : "제작 중") + '</button><select data-put="' + esc(id) + '" aria-label="넣을 차시" class="tg"><option value="">넣기</option>' + sessionsOf(v).map((s) => '<option value="' + s.n + '">' + s.n + "차시</option>").join("") + "</select></span></div>").join("") + "</div>").join("") +
     "</details></aside></div>" +
-    '<div class="savebar"><span class="small" id="sv">' + (S.dirty ? "저장 안 한 변경이 있어요" : (S.savedAt ? "초안 저장됨 · " + esc(S.savedAt) : "저장된 초안 없음")) + (S.pub ? " · 학생 화면 게시: " + esc(S.pub.at || "") + (S.pub.savedAt === S.savedAt ? " ✓ 최신" : " (게시 필요)") : "") + '</span><span class="row"><button class="btn ghost sm" data-undo ' + (S.hist.length ? "" : "disabled") + '>되돌리기</button><button class="btn sm" data-save>초안 저장</button><button class="btn sm" data-publish>수업 내용 게시 · 접근 상태 유지</button></span></div><div class="msg" id="tmsg" role="status"></div></main>';
+    '<div class="savebar"><span class="small" id="sv">' + (unsaved(v.id) ? "저장 안 한 변경이 있어요" : (S.savedAt ? "초안 저장됨 · " + esc(S.savedAt) : "저장된 초안 없음")) + (DMClassModel.hasChanges(S.draft,S.cur,v.id) ? " · 이 반 게시 필요" : " · 이 반 게시본과 일치") + '</span><span class="row"><button class="btn ghost sm" data-undo ' + (S.hist.length ? "" : "disabled") + '>되돌리기</button><button class="btn sm" data-save>초안 저장</button><button class="btn sm" data-publish>이 반만 게시</button></span></div><div class="msg" id="tmsg" role="status"></div></main>';
   return h;
 }
 function cardPanel(v) {
@@ -432,6 +432,7 @@ async function loadTeacher() {
   const d = await S.db.doc("teacher/draft").get();
   if (d.exists && d.data().json) { S.draft = JSON.parse(d.data().json); S.savedAt = d.data().savedAt || ""; }
   if (!S.draft) { S.draft = deep(S.cur); S.draft.venues.forEach((v) => v.sessions.forEach((s) => (s.spell = ""))); }
+  S.persisted=deep(S.draft);
   const lesson6Update = window.DMClassModel.upgradeLesson6(S.draft);
   S.draft = lesson6Update.value;
   if (lesson6Update.changed) S.dirty = true;
@@ -443,30 +444,41 @@ async function loadTeacher() {
   const q = await S.db.collection("teacher").get();
   q.docs.forEach((d) => { if (d.id.indexOf("note-") === 0) S.notes[d.id.slice(5)] = d.data(); });
 }
+function unsaved(id){
+  return JSON.stringify(S.draft?.venues.find(v=>v.id===id))!==JSON.stringify(S.persisted?.venues.find(v=>v.id===id));
+}
+async function persistVenue(draft,id,savedAt){
+  const merged=deep(S.persisted);
+  const index=merged.venues.findIndex(v=>v.id===id);
+  merged.venues[index<0?merged.venues.length:index]=deep(draft.venues.find(v=>v.id===id));
+  await S.db.doc('teacher/draft').set({json:JSON.stringify(merged),savedAt});
+  S.persisted=merged;S.draft=draft;S.savedAt=savedAt;S.hist=[];
+  S.dirty=draft.venues.some(v=>unsaved(v.id));
+}
 async function saveDraft() {
   const m = $("#tmsg");
   try {
     const at = new Date().toLocaleString("ko-KR");
-    await S.db.doc("teacher/draft").set({ json: JSON.stringify(S.draft), savedAt: at });
-    S.savedAt = at; S.dirty = false; m.className = "msg good"; m.textContent = "초안을 저장했어요. 수업 내용을 게시해도 학생 접근 상태는 그대로 유지됩니다.";
+    await persistVenue(S.draft,edVenue().id,at);
+    m.className = "msg good"; m.textContent = "초안을 저장했어요. 수업 내용을 게시해도 학생 접근 상태는 그대로 유지됩니다.";
     $("#sv").textContent = "초안 저장됨 · " + at;
-  } catch (e) { m.className = "msg bad"; m.textContent = "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요."; }
+  } catch (e) { m.className = "msg bad"; m.textContent = "저장하지 못했어요. "+e.message; }
 }
 // 오늘 수업의 한 차시만 반영한다. 다른 차시·날짜·교사용 설정은 보존한다.
-async function saveClassPlan(venueId,n,blocks,expected) {
+async function saveClassPlan(venueId,n,blocks,expected,move) {
   if(!S.owner||!S.db)throw Error('먼저 교육과정 편집·저장에서 GitHub에 연결해 주세요.');
-  const next=DMClassModel.editSession(S.draft||S.cur,venueId,n,blocks,expected);
+  const next=move?DMClassModel.deferActivity(S.draft,venueId,n,blocks,expected,move.index,move.blocks,move.base):DMClassModel.editSession(S.draft||S.cur,venueId,n,blocks,expected);
   const at=new Date().toLocaleString('ko-KR');
-  await S.db.doc('teacher/draft').set({json:JSON.stringify(next),savedAt:at});
-  S.draft=next;S.savedAt=at;S.dirty=false;
+  await persistVenue(next,venueId,at);
+
   return {draft:next,savedAt:at};
 }
 async function saveClassCopy(sourceId,id,name,expected){
   if(!S.owner||!S.db)throw Error('먼저 수업관리에서 연결해 주세요.');
   const next=DMClassModel.copyClass(S.draft||S.cur,sourceId,id,name,expected);
   const at=new Date().toLocaleString('ko-KR');
-  await S.db.doc('teacher/draft').set({json:JSON.stringify(next),savedAt:at});
-  S.draft=next;S.savedAt=at;S.dirty=false;
+  await persistVenue(next,id,at);
+
   return {draft:next,savedAt:at,id};
 }
 async function publishClassPlan(venueId,n,blocks,expected,mode='content') {
@@ -477,10 +489,10 @@ async function publishClassPlan(venueId,n,blocks,expected,mode='content') {
     let draft=deep(S.draft||S.cur);
     if(blocks)draft=DMClassModel.editSession(draft,venueId,n,blocks,expected);
     // 학생 접근 상태는 현재 게시본에서 가져온다. 내용 게시가 차시를 열지 않는다.
-    next=DMClassModel.preservePublishedAccess(draft,S.cur);
+    next=DMClassModel.publishVenue(draft,S.cur,venueId);
     const savedAt=new Date().toLocaleString('ko-KR');
-    await S.db.doc('teacher/draft').set({json:JSON.stringify(next),savedAt});
-    S.draft=next;S.savedAt=savedAt;S.dirty=false;
+    await persistVenue(draft,venueId,savedAt);
+
   }else{
     // 접근 스위치는 이미 게시된 자료만 대상으로 하며 저장 대기 중인 초안은 내보내지 않는다.
     const live=S.cur.venues.find(v=>v.id===venueId)?.sessions.find(s=>s.n===Number(n));
@@ -493,13 +505,15 @@ async function publishClassPlan(venueId,n,blocks,expected,mode='content') {
     delete session.spell;
     for(const entry of session.blocks)if(entry&&typeof entry==='object')delete entry.guide;
   }
-  const published=await S.db.publish(studentCopy,sha);
+  let published;
+  try{published=await S.db.publish(studentCopy,sha,S.cur);}
+  catch(error){if(mode==='content')error.savedDraft=S.draft;throw error;}
   S.cur=published;
   const accessOpen=published.venues.find(v=>v.id===venueId)?.sessions.find(s=>s.n===Number(n))?.open===true;
   const status={at:new Date().toLocaleString('ko-KR'),savedAt:mode==='content'?S.savedAt:(S.pub?.savedAt||'')};
   try{await S.db.doc('teacher/published').set(status);S.pub=status;}
   catch{ return {draft:S.draft,curriculum:published,message:'학생 자료는 게시됐지만 이력 저장에 실패했어요. 실제 학생 화면을 확인해 주세요.'}; }
-  return {draft:S.draft,curriculum:published,message:mode==='content'?'수업 내용을 게시했어요. '+n+'차시 학생 접근은 '+(accessOpen?'활성화':'비활성화')+' 상태를 유지합니다.':n+'차시 학생 접근을 '+(accessOpen?'활성화':'비활성화')+'했어요. 배포가 끝나면 학생 화면을 새로고침해 확인하세요.'};
+  return {draft:S.draft,curriculum:published,message:mode==='content'?published.venues.find(v=>v.id===venueId).name+'만 게시했어요. '+n+'차시 학생 접근은 '+(accessOpen?'활성화':'비활성화')+' 상태입니다.':n+'차시 학생 접근을 '+(accessOpen?'활성화':'비활성화')+'했어요. 배포가 끝나면 학생 화면을 새로고침해 확인하세요.'};
 }
 async function publishDraft() {
   const m = $("#tmsg");
@@ -575,9 +589,11 @@ function bigClose() { BIG = null; $("#big").hidden = true; }
 
 /* ---------- 라우터 ---------- */
 function route() {
+  if(S.invalidClass)return;
   if (window.DMClassroom) DMClassroom.dispose();
-  const h = (location.hash || "#home").slice(1);
+  let h = (location.hash || "#home").slice(1);
   const studentView = new URLSearchParams(location.search).has('student');
+  if(studentView && (h.startsWith('teacher')||h.startsWith('screen/')))h='home';
   document.body.dataset.page = h.startsWith('teacher') ? 'teacher' : (h === 'home' || h === '' ? 'home' : (/^(s-|b-)/.test(h) ? 'lesson' : 'other'));
   if (h.startsWith('teacher') && !studentView) S.instructorView = true;
   $('#tbtn').hidden = studentView || !(S.owner || S.instructorView);
@@ -600,7 +616,7 @@ function route() {
   else html = notFound();
   $("#app").innerHTML = html;
   if (h === 'teacher-edit') $$("[data-editor-panel]").forEach(panel => panel.addEventListener('toggle', () => { if (panel.dataset.editorPanel === 'store') S.storeOpen = panel.open; else S.cardOpen = panel.open; }));
-  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, selectedClass:S.edVenue,selectClass:id=>{S.edVenue=id;}, owner:S.owner, getSaveStatus:()=>({dirty:S.dirty,savedAt:S.savedAt,publishedAt:S.pub?.savedAt}), savePlan:saveClassPlan,copyClass:saveClassCopy,publishPlan:publishClassPlan }); return; }
+  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, selectedClass:S.edVenue,selectClass:id=>{if(S.edVenue!==id)S.hist=[];S.edVenue=id;}, owner:S.owner, getSaveStatus:()=>({dirty:unsaved(S.edVenue),savedAt:S.savedAt,publishedAt:S.pub?.savedAt}), savePlan:saveClassPlan,copyClass:saveClassCopy,publishPlan:publishClassPlan }); return; }
   if (h.startsWith('screen/')) { DMClassroom.screen($('#class-screen'),h.slice(7)); return; }
   $$(".topnav [data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === h));
   // 비공개 메모는 강사 수업 도구에만 표시한다.
@@ -694,7 +710,7 @@ document.addEventListener("click", async (e) => {
     copyText(lines.map((l, i) => i + 1 + ". " + l).join("\n"), t);
   }
   /* 선생님 */
-  else if (d.ev) { S.edVenue = d.ev; S.edSession = 1; route(); }
+  else if (d.ev) { S.hist=[];S.edVenue = d.ev; S.edSession = 1; route(); }
   else if (d.es) { S.edSession = +d.es; S.pick = null; S.edit = null; route(); }
   else if (d.co) { const k = d.co.lastIndexOf("|"); setCard(d.co.slice(0, k), "on", d.co.slice(k + 1)); }
   else if (d.cgo) {
@@ -702,9 +718,10 @@ document.addEventListener("click", async (e) => {
     allCards().forEach((c) => { if (cardState(v, c.id).s === +n) { const cur = v.cards[c.id] || {}; cur.on = m; cur.s = +n; v.cards[c.id] = cur; } });
     route();
   }
-  else if (d.st) { pushHist(); const cur = S.draft.status[d.st] || S.blocks[d.st].status; S.draft.status[d.st] = cur === "done" ? "draft" : "done"; route(); }
+  else if (d.st) { pushHist(); const v=edVenue(); v.status ||= {}; const cur = v.status[d.st] || S.draft.status[d.st] || S.blocks[d.st].status; v.status[d.st] = cur === "done" ? "draft" : "done"; route(); }
   else if ("adds" in d) { pushHist(); const v = edVenue(), n = v.sessions.reduce((m, s) => Math.max(m, s.n), 0) + 1; v.sessions.push({ n, project: "tower", title: n + "차시", date: null, spell: "", blocks: [] }); S.edSession = n; route(); }
   else if (d.del) {
+    if(edVenue().sessions.length===1){alert('마지막 차시는 삭제할 수 없어요.');return;}
     if (t.dataset.sure !== "1") { t.dataset.sure = "1"; t.textContent = "정말 삭제?"; setTimeout(() => { if (t.isConnected) { t.dataset.sure = ""; t.textContent = "삭제"; } }, 3000); return; }
     pushHist(); const v = edVenue(); v.sessions = v.sessions.filter((s) => s.n !== +d.del); v.sessions.sort((a, b) => a.n - b.n).forEach((s, i) => (s.n = i + 1)); S.edSession = Math.min(+d.del, v.sessions.length); route();
   }
@@ -724,7 +741,7 @@ document.addEventListener("click", async (e) => {
     else if ("dup" in d) { const e = L[i]; L.splice(i + 1, 0, noteOf(e) ? deep(e) : {...(typeof e==='object'?deep(e):{id:bid(e)}),review:true}); }
     route();
   }
-  else if ("undo" in d) { if (S.hist.length) { S.draft = JSON.parse(S.hist.pop()); S.dirty = true; route(); } }
+  else if ("undo" in d) { if (S.hist.length) { const prior=JSON.parse(S.hist.pop());S.draft.venues[S.draft.venues.findIndex(v=>v.id===prior.id)]=prior; S.dirty = true; route(); } }
   else if ("save" in d) saveDraft();
   else if ("publish" in d) publishDraft();
 });
@@ -760,12 +777,12 @@ document.addEventListener("submit", async (e) => {
     pushHist(); ss.blocks[i] = { ...ss.blocks[i],note: window.DMCustom.normalize({...ss.blocks[i].note,t:tt,d:f.elements.d.value.trim()}) }; S.edit = null; route();
   } else if (f.id === "addv") {
     const nm = f.nm.value.trim(); if (!nm) return;
-    try{const v=edVenue(),id='class-'+Date.now().toString(36),next=DMClassModel.copyClass(S.draft,v.id,id,nm,JSON.stringify(v));pushHist();S.draft=next;S.edVenue=id;route();}catch(err){$('#tmsg').textContent=err.message;}
+    try{const v=edVenue(),id='class-'+Date.now().toString(36),next=DMClassModel.copyClass(S.draft,v.id,id,nm,JSON.stringify(v));S.hist=[];S.dirty=true;S.draft=next;S.edVenue=id;route();}catch(err){$('#tmsg').textContent=err.message;}
   }
 });
 document.addEventListener("change", (e) => {
   const t = e.target;
-  if (t.id === "venue") { S.venue = t.value; LS.set("dm1:venue", S.venue); const u=new URL(location.href);u.searchParams.set('class',S.venue);u.hash='home';history.replaceState(null,'',u);route(); }
+  if (t.id === "venue" && !t.disabled) { S.venue = t.value; LS.set("dm1:venue", S.venue); const u=new URL(location.href);u.searchParams.set('class',S.venue);u.hash='home';history.replaceState(null,'',u);route(); }
   else if (t.id === "pv") { S.preview = t.checked; }
   else if (t.dataset.chk) { const a = $$('[data-chk="' + t.dataset.chk + '"]').filter((x) => x.checked).map((x) => +x.value); LS.set("dm1:chk:" + t.dataset.chk, a); }
   else if (t.dataset.f) { const n = +t.closest(".sess").dataset.n, s = edVenue().sessions.find((x) => x.n === n); pushHist(); s[t.dataset.f] = t.value || (t.dataset.f === "date" ? null : ""); $("#sv").textContent = "저장 안 한 변경이 있어요"; }
@@ -813,9 +830,30 @@ async function start() {
     S.venue=cur.venues.some(v=>v.id===saved)&&(!studentView||linkedClass||available.some(v=>v.id===saved))?saved:(available[0]||cur.venues[0]).id;
     // 학생 선택 메뉴에는 현재 열려 있는 과정·반만 보인다. 닫힌 반 직접 링크는 안내 화면을 유지한다.
     const selectedVenue=cur.venues.find(v=>v.id===S.venue);
-    const choices=studentView&&!available.some(v=>v.id===S.venue)?[...available,selectedVenue]:available;
+
+    if(studentView&&(!linkedClass||!cur.venues.some(v=>v.id===linkedClass))){
+      S.invalidClass=true;document.querySelector('#app').textContent='선생님이 알려 준 반별 주소로 들어와 주세요.';
+      document.querySelector('.top').hidden=true;
+      return;
+    }
+    const choices=studentView?[selectedVenue]:available;
     $("#venue").innerHTML = choices.map((v) => '<option value="' + esc(v.id) + '">' + esc(DMClassModel.courseTitle(v)+' · '+v.name)+(v===selectedVenue&&!available.includes(v)?' · 준비 중':'') + "</option>").join("");
     $("#venue").value = S.venue;
+    if(studentView&&linkedClass){
+      $("#venue").disabled=true;
+      let pending=false;
+      async function refreshClass(){
+        if(document.hidden||pending)return;
+        pending=true;
+        try{
+          const update=await get('data/curriculum.json');
+          const latest=update.venues.find(v=>v.id===linkedClass);
+          if(JSON.stringify(latest)!==JSON.stringify(selectedVenue))location.reload();
+        }catch{}finally{pending=false;}
+      }
+      setInterval(refreshClass,30000);
+      document.addEventListener('visibilitychange',refreshClass);
+    }
     route();
   } catch (err) {
     $("#app").innerHTML = '<main class="wrap"><h1>잠깐 문제가 생겼어요</h1><p>새로 고침을 해 보세요. 그래도 안 되면 선생님께 말해요.</p></main>';
