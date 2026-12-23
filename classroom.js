@@ -42,7 +42,7 @@
     venue=curriculum.venues.find(v=>v.id===(ctx.selectedClass || venue?.id || remembered || ctx.venue)) || curriculum.venues[0];
     ctx.selectClass?.(venue.id);
     const next=venue.sessions.find(s=>venue.id+':'+s.n===currentKey);
-    if(!next) setSession(venue.sessions[0]?.n);
+    if(ctx.requested)setSession(ctx.requested);else if(!next) setSession(venue.sessions[0]?.n);
     else if (JSON.stringify(next.blocks)!==originalSignature) setSession(next.n);
     else session=next;
     draw();
@@ -115,7 +115,7 @@
     dialog.querySelector('[data-custom-cancel]').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
     form.onsubmit=e=>{e.preventDefault();e.stopPropagation();if(busy)return;try{
       const targetVenue=venues.find(v=>v.id===form.elements.venue.value),target=targetVenue?.sessions.find(s=>s.n===Number(form.elements.session.value));
-      if(!target)throw Error('넣을 차시를 골라 주세요.');
+      if(!target)throw Error('넣을 차시를 골라 주세요.');if(M.locked(targetVenue))throw Error('잠긴 기본안입니다. 다른 반을 선택하세요.');
       const targetKey=targetVenue.id+':'+target.n;
       if(targetKey!==currentKey){let saved=buffers[targetKey];try{saved=saved||JSON.parse(sessionStorage.getItem('dm-class-plan:'+targetKey)||'null');}catch{}if(saved&&saved.base!==JSON.stringify(target.blocks))throw Error('대상 차시의 저장 내용이 바뀌었어요. 그 차시를 먼저 열어 편집 내용을 확인해 주세요.');}
       const duplicate=M.duplicateCustom(source,'copy-'+Date.now()+'-'+(++copySequence),form.elements.title.value.trim());
@@ -196,7 +196,7 @@
     const upcoming=venue.sessions.find(s=>s.n===session?.n+1);
     const statusLabel=!ctx.owner?'보기용 강사 화면':(active?active.n+'차시 수업 중':'수업 닫힘')+(needsSave?' · 저장 필요':needsPublish?' · 이 반 게시 필요':'');
     const accessText=liveOpen?'수업 종료':session.n+'차시만 열기';
-    host.innerHTML='<section class="class-console teacher-dashboard"><div class="class-heading"><div><p class="class-kicker">수업관리 · 오늘 진행</p><h1>오늘 수업</h1><p>수업을 고르고, 필요한 내용을 보여 주세요.</p></div>'+(ctx.owner?'<div style="display:flex;gap:10px">'+button('수업 자료실 · 차시 구성','library','',true)+'<a class="btn ghost" href="#teacher-edit">차시 내용 편집</a></div>':'')+'</div>'+
+    host.innerHTML='<section class="class-console teacher-dashboard"><div class="class-heading"><div><p class="class-kicker">수업관리 · 오늘 진행</p><h1>오늘 수업</h1><p>수업을 고르고, 필요한 내용을 보여 주세요.</p></div>'+(ctx.owner?'<div style="display:flex;gap:10px"><a class="btn ghost" href="#teacher-dashboard">기관별 현황</a>'+button('수업 자료실 · 차시 구성','library','',true)+'<a class="btn ghost" href="#teacher-edit">차시 내용 편집</a></div>':'')+'</div>'+
       '<section class="teacher-choice"><div class="teacher-section-title"><span>1</span><div><h2>수업 고르기</h2><p>기본안을 수정할 계획이면 먼저 반별로 복사하세요.</p></div></div><div class="class-toolbar"><label>과정 <select data-class-select="course">'+courseList.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===M.courseId(venue)?' selected':'')+'>'+esc(c.title)+'</option>').join('')+'</select></label><label>기관 / 반 <select data-class-select="venue">'+matching.map(v=>'<option value="'+esc(v.id)+'"'+(v.id===venue.id?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></label><label>오늘 차시 <select data-class-select="session">'+venue.sessions.map(s=>'<option value="'+s.n+'"'+(s.n===session?.n?' selected':'')+'>'+s.n+'차시 · '+esc(s.title)+'</option>').join('')+'</select></label>'+button('기관·반 만들기','copyclass')+'</div></section>'+
       '<div class="teacher-manage"><div class="teacher-publish-status" data-state="'+(liveOpen?'done':'save')+'"><b>'+statusLabel+'</b><span>'+(ctx.owner?(!liveVenue?'새 반은 먼저 이 반만 게시를 눌러 주세요.':liveOpen?'종료하면 이 반의 모든 차시가 닫혀요.':'열기를 누르면 이 반에서 선택한 차시만 열려요.'):'게시와 수정은 바탕화면 수업관리에서 진행해 주세요.')+'</span></div><div class="class-savebar">'+(ctx.owner?button('초안 저장','saveplan')+button('이 반만 게시','publishplan')+'<button type="button" class="btn class-access-toggle '+(liveOpen?'is-active':'ghost')+'" data-class="accessplan" role="switch" aria-checked="'+liveOpen+'" aria-label="'+accessText+'"><b>'+accessText+'</b></button>':'')+'<a class="btn ghost" href="'+esc(studentURL)+'" target="_blank" rel="noopener">학생 화면 확인</a>'+(ctx.owner?'<details class="teacher-draft-tools"><summary>되돌리기</summary>'+button('한 단계 되돌리기','undo')+'</details>':'')+'</div>'+(ctx.owner?'<details class="teacher-save-hint"><summary>게시 범위 안내</summary><p>초안 저장은 선생님 PC에만 남습니다. 선택한 반의 저장된 차시와 현재 활동을 게시합니다. 차시 수를 바꾸면 수업이 닫혀요. 열기와 종료는 이 반에만 적용됩니다.</p></details>':'')+'<p id="class-message" role="status">'+esc(message)+'</p></div>'+
       '<div class="class-layout"><aside class="class-queue"><h2>오늘의 순서</h2><p class="teacher-queue-help">활동을 누르면 오른쪽에 수업 노트가 나타납니다.</p><div class="class-drag-list">'+items.map((it,i)=>'<div data-plan-key="'+esc(it.key)+'" class="class-queue-row '+(i===selected?'selected':'')+'">'+button('⠿ '+(i+1)+'. '+(it.review?'복습 · ':'')+it.block.title,'select',i,i===selected)+(it.block.required===false?'<small>선택 활동</small>':'')+'<div>'+button('위로','up',i)+button('아래로','down',i)+button('오늘은 빼기','remove',i)+(it.block.id.startsWith('note-')?button('내용 수정','editcustom',i)+button('다른 차시에 복사','copycustom',i):button('글 수정','editblock',i))+'</div></div>').join('')+'<div class="class-drop-end">여기에 놓으면 맨 뒤로</div></div><details class="teacher-queue-editor"><summary>활동 순서·내용 수정</summary>'+
@@ -208,8 +208,16 @@
     const publish=host.querySelector('[data-class="publishplan"]');if(publish){publish.disabled=busy||!!venue.libraryOnly;if(venue.libraryOnly)publish.textContent='기본안 · 복사 후 게시';}
     const toggle=host.querySelector('[data-class="accessplan"]');
     if(toggle)toggle.disabled=busy||!liveVenue?.sessions.some(s=>s.n===session.n);
+    if(M.isTemplate(venue)){
+      if(publish)publish.disabled=true;
+      if(toggle&&!liveOpen)toggle.disabled=true;
+      host.querySelector('.teacher-publish-status span').textContent=M.locked(venue)?'기본안 잠금 · 기관별 현황에서 해제하거나 반으로 복사하세요.':'기본안 편집 중 · 복사한 반에서 게시하세요.';
+    }
+    if(M.locked(venue)){
+      host.querySelectorAll('.class-private,.teacher-queue-editor,.class-queue-row>div,[data-class="saveplan"],[data-class="editcustom"],[data-class="editblock"],[data-class="defer"]').forEach(x=>x.remove());
+    }
     const list=host.querySelector('.class-drag-list');
-    list.onpointerdown=e=>{if(busy||e.button!==0||e.target.closest('.class-queue-row>div'))return;const row=e.target.closest('[data-plan-key]');if(row)drag={key:row.dataset.planKey,x:e.clientX,y:e.clientY,moved:false};};
+    list.onpointerdown=e=>{if(M.locked(venue)||busy||e.button!==0||e.target.closest('.class-queue-row>div'))return;const row=e.target.closest('[data-plan-key]');if(row)drag={key:row.dataset.planKey,x:e.clientX,y:e.clientY,moved:false};};
     list.onpointermove=e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){drag.moved=true;list.setPointerCapture(e.pointerId);}if(!drag.moved)return;e.preventDefault();list.querySelectorAll('.dragover').forEach(x=>x.classList.remove('dragover'));document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-plan-key],.class-drop-end')?.classList.add('dragover');};
     list.onpointerup=e=>{if(!drag)return;const d=drag;drag=null;const to=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-plan-key],.class-drop-end');if(d.moved){suppressClick=true;setTimeout(()=>suppressClick=false,0);if(to&&to.dataset.planKey!==d.key){remember();const active=items[selected];items=M.move(items,d.key,to.dataset.planKey);selected=items.indexOf(active);message='드래그로 순서를 바꿨어요. 초안을 저장하면 다음 수업에도 사용할 수 있어요.';stash();draw();send();}}list.querySelectorAll('.dragover').forEach(x=>x.classList.remove('dragover'));};
     list.onpointercancel=()=>{drag=null;list.querySelectorAll('.dragover').forEach(x=>x.classList.remove('dragover'));};
@@ -361,5 +369,13 @@
   }
   document.addEventListener('keydown',e=>{if(projected&&e.key==='Escape')closeProjection();if(projected&&e.key==='Tab'){const nodes=[...document.querySelectorAll('#class-projector button,#class-projector input,#class-projector a')].filter(n=>!n.disabled);if(e.shiftKey&&document.activeElement===nodes[0]){e.preventDefault();nodes.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===nodes.at(-1)){e.preventDefault();nodes[0]?.focus();}}});
   window.addEventListener('hashchange',()=>{closeProjection();if(!location.hash.startsWith('#screen/')){document.body.classList.remove('class-screen');screenChannel?.close();screenChannel=null;}});
-  window.DMClassroom={mount,screen,dispose};
+  function pendingPlan(v){
+    return v.sessions.some(s=>{
+      const key=v.id+':'+s.n;
+      let buf=buffers[key];
+      try{buf=buf||JSON.parse(sessionStorage.getItem('dm-class-plan:'+key));}catch{}
+      return buf&&buf.base===JSON.stringify(s.blocks)&&JSON.stringify(buf.blocks)!==buf.base;
+    });
+  }
+  window.DMClassroom={mount,screen,dispose,pendingPlan};
 })();

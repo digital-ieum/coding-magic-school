@@ -2,7 +2,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const clone=structuredClone;
 export function openLibrary({draft,blocks,id,save}){
  if(document.getElementById('lesson-bank'))return;
- if(!document.querySelector('#bank-style'))document.head.insertAdjacentHTML('beforeend','<link id="bank-style" rel="stylesheet" href="lesson-library.css">');
+ if(!document.querySelector('#bank-style'))document.head.insertAdjacentHTML('beforeend','<link id="bank-style" rel="stylesheet" href="lesson-library.css?v=board1">');
  const M=window.DMClassModel,dialog=document.createElement('dialog');
  dialog.id='lesson-bank';dialog.setAttribute('aria-label','수업 자료실과 차시 구성');
  let v,selected=0,history=[],busy=false,drag=null,dirty=false;
@@ -18,6 +18,7 @@ export function openLibrary({draft,blocks,id,save}){
     bank.push({entry,source:src.id,label:src.name+' · '+s.n+'차시',text:entry.note?.d||entry.overrides?.goal||blocks[entry.id||entry]?.goal});
   }
  }
+ const locked=()=>M.locked(source());
  const source=()=>draft.venues.find(x=>x.id===v.id);
  function message(t){dialog.querySelector('[role=status]').textContent=t;}
  const opt=(key,label)=>'<option value="'+esc(key)+'">'+esc(label)+'</option>';
@@ -41,7 +42,7 @@ export function openLibrary({draft,blocks,id,save}){
    if(filter.value&&filter.value!==source)return '';
    if(![title(entry),label,text].join(' ').toLowerCase().includes(q))return '';
    const key=JSON.stringify(entry);if(seen.has(key))return '';seen.add(key);
-   return `<article draggable="true" data-bank="${i}"><div><small>${esc(label)}</small><strong>${esc(title(entry))}</strong><p>${esc(text)}</p></div>${btn('insert','＋','aria-label="선택 차시에 추가"')}</article>`;
+   return `<article draggable="true" data-bank="${i}"><div><small>${esc(label)}</small><strong>${esc(title(entry))}</strong><p>${esc(text)}</p></div>${btn('preview','미리보기')}${btn('insert','＋','aria-label="선택 차시에 추가"')}</article>`;
   }).join('')||'<p>일치하는 활동이 없어요.</p>';
  }
  function status(){
@@ -50,14 +51,21 @@ export function openLibrary({draft,blocks,id,save}){
   $('.bank-top h3').textContent=v.name+' · '+v.sessions.length+'차시';
  }
  function draw(note='활동을 끌어 놓거나 왼쪽 ＋로 선택한 차시에 넣으세요.'){
-  status();message(note);
+  status();message(locked()?'기본안 잠금 · 복사 후 편집하거나 기관별 현황에서 잠금을 해제하세요.':note);
+  dialog.querySelectorAll('[data-action=save],[data-action=add]').forEach(b=>b.disabled=locked());
   board.innerHTML=v.sessions.map((s,i)=>`<div class="bank-session ${selected===i?'chosen':''}" data-session="${i}">
    <div class="bank-line">${btn('select',s.n+'차시')}<input aria-label="${s.n}차시 제목" maxlength="100" value="${esc(s.title)}"><small>${s.blocks.length}개</small>${btn('delete','차시 삭제')}</div>
-   ${s.blocks.map((e,j)=>`<div draggable="true" data-row="${j}"><span>⠿</span><strong>${esc(title(e))}</strong>${btn('remove','빼기')}</div>`).join('')}
+   ${s.blocks.map((e,j)=>`<div draggable="true" data-row="${j}"><span>⠿</span><strong>${esc(title(e))}</strong>${btn('inspect','미리보기')}${btn('remove','빼기')}</div>`).join('')}
    <div data-end>＋ ${s.blocks.length?'맨 뒤에 놓기':'활동을 여기에 놓기'}</div></div>`).join('');
+  if(locked()){
+    board.querySelectorAll('input, [data-action=remove], [data-action=delete]').forEach(el=>el.disabled=true);
+    board.querySelectorAll('[draggable]').forEach(el=>el.draggable=false);
+    board.querySelectorAll('[data-end]').forEach(el=>el.hidden=true);
+  }
  }
  function remember(){history.push(clone(v));if(history.length>40)history.shift();dirty=true;}
  function place(data,i,j){
+   if(locked()){message('잠긴 기본안은 기관·반으로 복사한 뒤 편집하세요.');return;}
    let item;
    if(data.bank!==undefined)item=clone(bank[data.bank].entry);
    else{
@@ -119,6 +127,9 @@ export function openLibrary({draft,blocks,id,save}){
    const card=e.target.closest('[data-session]'),i=card?Number(card.dataset.session):selected;
    if(card)choose(i);
    try{
+    if(action==='preview'){DMOverview.preview(bank[+e.target.closest('article').dataset.bank].entry,blocks);return;}
+    if(action==='inspect'){DMOverview.preview(v.sessions[i].blocks[+e.target.closest('[data-row]').dataset.row],blocks);return;}
+    if(locked()&&['insert','remove','add','delete','save','undo'].includes(action)){message('기본안이 잠겨 있어요. 복사한 반을 선택해 주세요.');return;}
     if(action==='close'&&discard())dialog.close();
     if(action==='save')await commit(v);
     if(action==='new'){

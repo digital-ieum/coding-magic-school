@@ -62,7 +62,7 @@
     const active=old?.sessions.find(s=>s.open===true);
     for(const session of v.sessions){
       session.open=active?.n===session.n && old.sessions.length===v.sessions.length;
-      delete session.spell;
+      delete session.spell;delete session.completedAt;
       for(const entry of session.blocks)if(entry && typeof entry==='object')delete entry.guide;
     }
     if(i<0)next.venues.push(v);else next.venues[i]=v;
@@ -121,10 +121,14 @@
     const next=copy(curriculum),v=copy(source);
     Object.assign(v,{id,name,courseId:courseId(source),courseTitle:courseTitle(source),kind:'class',copiedFrom:sourceId});
     // 새 반은 원본의 공개 이력을 물려받지 않고 전 차시 비공개로 시작한다.
-    delete v.libraryOnly;v.sessions.forEach(s=>{s.date=null;s.open=false;});
+    delete v.libraryOnly;v.sessions.forEach(s=>{s.date=null;s.open=false;delete s.completedAt;for(const e of s.blocks)if(e&&typeof e==='object')delete e.guide;});
     next.venues.push(v);return next;
   }
-  const model = { hasChanges,publishVenue,deferActivity, publicBlock, queue, entries, move, duplicateCustom, editSession, setLessonOpen, preservePublishedAccess, payload, upgradeLesson6,courseId,courseTitle,courses,copyClass };
+  const writable=new Set();
+  const isTemplate=v=>v?.kind==='template'||v?.libraryOnly===true;
+  const locked=v=>isTemplate(v)&&!writable.has(v.id);
+  function toggleLock(v){if(locked(v))writable.add(v.id);else writable.delete(v.id);}
+  const model = {isTemplate,locked,toggleLock, hasChanges,publishVenue,deferActivity, publicBlock, queue, entries, move, duplicateCustom, editSession, setLessonOpen, preservePublishedAccess, payload, upgradeLesson6,courseId,courseTitle,courses,copyClass };
   if (typeof module !== 'undefined') module.exports = model;
   root.DMClassModel = model;
 })(typeof window === 'undefined' ? globalThis : window);

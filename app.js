@@ -381,6 +381,7 @@ function warnings() {
 function renderTeacher() {
   if (!S.owner) return '<main class="wrap"><h1>교육과정 편집·비공개 메모 연결</h1><p><a href="#teacher">오늘 수업으로 돌아가기</a></p><p>GitHub의 교사용 비공개 저장소에 연결해요. 토큰은 이 화면에서만 쓰고 저장하지 않아요.</p><form id="admin-login" class="card sec" style="max-width:620px"><label for="gh-token">교사용 GitHub 토큰</label><input id="gh-token" name="token" type="password" autocomplete="off" required style="display:block;width:100%;margin:8px 0 14px"><button class="btn">연결하기</button><p id="login-msg" class="msg" role="status"></p></form></main>';
   if (!S.draft) return '<main class="wrap"><h1>선생님 모드</h1><p>불러오는 중…</p></main>';
+  if(DMClassModel.locked(edVenue()))return '<main class="wrap"><h1>기본안 잠금</h1><p>기관별 현황에서 복사하거나 잠금을 해제하세요.</p><a class="btn" href="#teacher-dashboard">기관별 현황</a> <a class="btn ghost" href="#teacher">오늘 수업</a></main>';
   const v = edVenue(), st = {...S.draft.status,...v.status}, lessons = sessionsOf(v);
   const activeLesson = lessons.some(s => s.n === S.edSession) ? S.edSession : lessons[0]?.n;
   const stOf = (id) => st[id] || S.blocks[id].status;
@@ -448,6 +449,7 @@ function unsaved(id){
   return JSON.stringify(S.draft?.venues.find(v=>v.id===id))!==JSON.stringify(S.persisted?.venues.find(v=>v.id===id));
 }
 async function persistVenue(draft,id,savedAt){
+  if(DMClassModel.locked(S.persisted.venues.find(v=>v.id===id)))throw Error('잠긴 기본안입니다. 기관별 현황에서 잠금을 해제하거나 복사해 주세요.');
   const merged=deep(S.persisted);
   const index=merged.venues.findIndex(v=>v.id===id);
   // 마지막 사본을 차시에서 빼더라도 직접 만든 활동은 비공개 자료실에 남긴다.
@@ -500,7 +502,7 @@ async function publishClassPlan(venueId,n,blocks,expected,mode='content') {
   if(!S.owner||!S.db)throw Error('먼저 GitHub에 연결해 주세요.');
   if(mode!=='content'&&mode!=='access')throw Error('게시 작업 종류를 확인해 주세요.');
   let next;
-  if(S.draft?.venues.find(v=>v.id===venueId)?.libraryOnly)throw Error('기본안은 기관·반으로 복사한 뒤 게시해 주세요.');
+  if(DMClassModel.isTemplate(S.draft?.venues.find(v=>v.id===venueId)) && !(mode==='access'&&S.cur.venues.find(v=>v.id===venueId)?.sessions.some(s=>s.n===Number(n)&&s.open)))throw Error('기본안은 기관·반으로 복사한 뒤 게시해 주세요.');
   if(mode==='content'){
     let draft=deep(S.draft||S.cur);
     if(blocks)draft=DMClassModel.editSession(draft,venueId,n,blocks,expected);
@@ -518,7 +520,7 @@ async function publishClassPlan(venueId,n,blocks,expected,mode='content') {
   // 강사 메모와 마법 주문은 PC 초안에만 남긴다.
   const studentCopy=deep(next);
   for(const venue of studentCopy.venues)for(const session of venue.sessions){
-    delete session.spell;
+    delete session.spell;delete session.completedAt;
     for(const entry of session.blocks)if(entry&&typeof entry==='object')delete entry.guide;
   }
   let published;
@@ -604,10 +606,10 @@ function bigMove(d) { if (!BIG) return; BIG.i = Math.max(-1, Math.min(BIG.b.step
 function bigClose() { BIG = null; $("#big").hidden = true; }
 
 async function launchLibrary(){
-  if(!S.owner||!S.draft||location.hash!=='#teacher')return;
+  if(!S.owner||!S.draft||!['#teacher','#teacher-dashboard'].includes(location.hash))return;
   if(document.querySelector('.class-savebar [disabled][data-class="saveplan"]'))return;
   try{
-    const {openLibrary}=await import('./lesson-library.js');
+    const {openLibrary}=await import('./lesson-library.js?v=board1');
     openLibrary({draft:deep(S.draft),blocks:S.blocks,id:edVenue().id,
       async save(v){
         const next=deep(S.draft),i=next.venues.findIndex(x=>x.id===v.id);
@@ -619,6 +621,19 @@ async function launchLibrary(){
         return deep(S.persisted.activityLibrary);
       }});
   }catch(e){alert(e.message);}
+}
+async function markProgress(id,n){
+  if(!S.owner||unsaved(id))throw Error('이 반의 편집 내용을 먼저 저장해 주세요.');
+  const next=deep(S.draft),v=next.venues.find(x=>x.id===id),session=v?.sessions.find(s=>s.n===n);
+  if(DMClassroom.pendingPlan(v))throw Error("오늘 수업에서 편집한 활동을 먼저 저장해 주세요.");
+  if(!session||DMClassModel.isTemplate(v))throw Error('기관과 차시를 확인해 주세요.');
+  if(session.completedAt)delete session.completedAt;else session.completedAt=new Date().toISOString();
+  await persistVenue(next,id,new Date().toLocaleString('ko-KR'));return v;
+}
+function goLesson(id,n){
+ S.edVenue=id;S.edSession=n;S.requested=n;S.hist=[];
+ try{localStorage.setItem('dm-class-selected-venue',id);}catch{}
+ location.hash='teacher';
 }
 /* ---------- 라우터 ---------- */
 function route() {
@@ -644,12 +659,17 @@ function route() {
   else if (h === "help") { location.replace("#check"); return; }
   else if (h === "read") html = renderHelp();
   else if (h === "teacher") html = '<main id="classroom"></main>';
+  else if (h === "teacher-dashboard") html = '<div id="org-root"><p class="wrap">바탕화면 수업관리에서 기관별 현황을 불러옵니다.</p></div>';
   else if (h === "teacher-edit") html = renderTeacher();
   else if (h.startsWith('screen/')) html = '<main id="class-screen"></main>';
   else html = notFound();
   $("#app").innerHTML = html;
+  if(h==='teacher-dashboard'){
+    if(S.owner&&S.draft)DMOverview.mount($('#org-root'),{draft:deep(S.draft),live:S.cur,blocks:S.blocks,dirty:unsaved,pendingPlan:DMClassroom.pendingPlan,go:goLesson,mark:markProgress,copy:saveClassCopy,library:launchLibrary});
+    return;
+  }
   if (h === 'teacher-edit') $$("[data-editor-panel]").forEach(panel => panel.addEventListener('toggle', () => { if (panel.dataset.editorPanel === 'store') S.storeOpen = panel.open; else S.cardOpen = panel.open; }));
-  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, selectedClass:S.edVenue,selectClass:id=>{if(S.edVenue!==id)S.hist=[];S.edVenue=id;}, owner:S.owner, getSaveStatus:()=>({dirty:unsaved(S.edVenue),savedAt:S.savedAt,publishedAt:S.pub?.savedAt}), openLibrary:launchLibrary,savePlan:saveClassPlan,copyClass:saveClassCopy,publishPlan:publishClassPlan }); return; }
+  if (h === 'teacher') { DMClassroom.mount($('#classroom'), { blocks:S.blocks, curriculum:S.cur, draft:S.draft, notes:S.notes, venue:S.venue, requested:S.requested,selectedClass:S.edVenue,selectClass:id=>{if(S.edVenue!==id)S.hist=[];S.edVenue=id;}, owner:S.owner, getSaveStatus:()=>({dirty:unsaved(S.edVenue),savedAt:S.savedAt,publishedAt:S.pub?.savedAt}), openLibrary:launchLibrary,savePlan:saveClassPlan,copyClass:saveClassCopy,publishPlan:publishClassPlan }); S.requested=null;return; }
   if (h.startsWith('screen/')) { DMClassroom.screen($('#class-screen'),h.slice(7)); return; }
   $$(".topnav [data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === h));
   // 비공개 메모는 강사 수업 도구에만 표시한다.
