@@ -84,13 +84,6 @@
       remember();items[index]={...item,block:{...b,...overrides},overrides};selected=index;view=freshView();stash();message='이 차시의 글을 수정했어요. 초안 저장 후 수업 내용을 게시하면 학생 화면에도 반영됩니다.';dialog.close();draw();send();
     };dialog.showModal();dialog.querySelector('[name="title"]')?.focus();
   }
-  function editGuide(){
-    if(!ctx.owner)return;
-    const item=items[selected],dialog=document.createElement('dialog');dialog.className='custom-editor';
-    dialog.innerHTML='<h2>강사 전용 안내</h2><p>초안에만 저장되며 학생 게시·수업용 화면에는 포함되지 않아요.</p><form><label>준비·순회·중단·이어 하기<textarea rows="10" maxlength="12000">'+esc(item.block.guide||'')+'</textarea></label><div class="custom-editor-actions"><button type="button" class="btn ghost" data-cancel>취소</button><button class="btn">안내 적용</button></div></form>';
-    document.body.append(dialog);dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
-    dialog.querySelector('form').onsubmit=e=>{e.preventDefault();remember();items[selected]={...item,block:{...item.block,guide:dialog.querySelector('textarea').value.trim()}};stash();message='강사 안내를 적용했어요. 초안을 저장해 주세요.';dialog.close();draw();};dialog.showModal();
-  }
   let copySequence=0;
   function rememberVenue(){ctx.selectClass?.(venue.id);try{localStorage.setItem('dm-class-selected-venue',venue.id);}catch{}}
   function copyClassDialog(){
@@ -207,7 +200,7 @@
       '<details class="class-parked"><summary>오늘은 뺀 활동 ('+parked.length+')</summary>'+parked.map((it,i)=>'<p>'+esc(it.block.title)+button('다시 넣기','restore',i)+'</p>').join('')+'</details><label>다른 수업 활동 넣기<select data-class-select="add"><option value="">활동을 골라 넣기</option>'+Object.values(ctx.blocks).filter(x=>x.status==='done').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><label>지난 활동 복습으로 넣기<select data-class-select="review"><option value="">복습할 활동 선택</option>'+Object.values(ctx.blocks).filter(x=>x.status==='done').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label>'+button('직접 만든 활동 넣기','newcustom')+''+button('저장된 차시 구성으로','reset')+'</details></aside><div class="class-work"><div class="teacher-section-title"><span>2</span><div><h2>수업 노트</h2><p>말할 내용과 빠뜨리면 안 되는 순서를 확인하세요.</p></div></div><div class="teacher-showbar">'+button('수업 화면 크게 보기','project')+button('학생용 별도 창','window')+'</div><details class="teacher-address"><summary>반별 학생 주소 보기</summary><label class="class-share">학생에게 안내할 주소<input readonly aria-label="선택한 반 학생 주소" value="'+esc(studentURL)+'"></label></details><div class="class-tabs" role="group" aria-label="수업 화면 종류">'+Object.entries(modes).map(([k,t])=>button(t,'mode',k,view.mode===k)).join('')+'</div>'+
       (ctx.owner&&b?button('현재 활동 글 수정',b.custom?'editcustom':'editblock',selected):'')+controls(b)+'<section class="class-stage" aria-label="아이들에게 보여줄 내용">'+stageHTML(p)+'</section>'+privateNotes(b)+'</div></div></section>';
     host.onclick=e=>{if(suppressClick)return;handle(e);};
-    host.querySelectorAll('.class-savebar button,.class-toolbar select,.class-queue button,.class-queue select,.class-queue input,.class-queue textarea').forEach(el=>{if(busy)el.disabled=true;});
+    host.querySelectorAll('.class-savebar button,.class-toolbar select,.class-queue button,.class-queue select,.class-queue input,.class-queue textarea,.class-private textarea,.class-private button').forEach(el=>{if(busy)el.disabled=true;});
     const undo=host.querySelector('[data-class="undo"]');if(undo)undo.disabled=busy||!history.length;
     const publish=host.querySelector('[data-class="publishplan"]');if(publish)publish.disabled=busy;
     const list=host.querySelector('.class-drag-list');
@@ -225,16 +218,19 @@
       else return;
       draw();send();
     };
+    host.oninput=e=>{
+      if(!e.target.matches('[data-class-guide]')||busy||!items[selected])return;
+      items[selected]={...items[selected],block:{...items[selected].block,guide:e.target.value}};
+      stash();message='메모를 임시 보관했어요. 다음에도 쓰려면 메모 저장을 누르세요.';
+      const status=host.querySelector('#class-message');if(status)status.textContent=message;
+    };
     mountMedia(host.querySelector('.class-stage'),p,(k,c)=>{view.codes[k]=c;send();});
   }
   function privateNotes(b) {
     if(!b)return '';
-    if(!ctx.owner)return '<div class="class-private"><p>수업 진행은 바로 사용할 수 있어요. 비공개 강사 메모와 정답을 보려면 <a href="#teacher-edit">GitHub에 연결</a>해 주세요.</p></div>';
-    const n=ctx.notes[b.id]||{};
+    if(!ctx.owner)return '';
     const guide=items[selected]?.block.guide||'';
-    const part=(title,a)=>a?.length?'<h3>'+title+'</h3>'+list(a):'';
-    const details=part('수업 전 점검',n.check)+part('순회 포인트',n.watch)+(n.qa?.length?'<h3>강사용 문항과 정답</h3>'+list(n.qa.map(q=>q.q+' → '+q.o[q.a])):'');
-    return '<details class="class-private"'+(guide?' open':'')+'><summary>강사 메모 · 학생용 창에 표시되지 않아요</summary>'+button('강사 안내 수정','editguide')+(guide?'<p class="custom-text">'+esc(guide)+'</p>':'')+(details?'<details class="teacher-note-more"><summary>수업 전 점검 · 순회 · 정답</summary>'+details+'</details>':'')+'</details>';
+    return '<section class="class-private"><label for="class-guide">내 수업 메모 <span>학생 화면에는 보이지 않아요</span></label><textarea id="class-guide" data-class-guide rows="5" maxlength="12000" placeholder="수업 중 기억할 점을 자유롭게 적어 두세요.">'+esc(guide)+'</textarea><div class="class-private-actions"><span>입력하면 임시 보관돼요. 다음 수업에도 쓰려면 저장하세요.</span>'+button('메모 저장','saveplan')+'</div></section>';
   }
   function controls(b) {
     if(!b)return '';
@@ -252,7 +248,6 @@
     if(busy)return;
     if(a==='newcustom'||a==='editcustom'){editCustom(a==='newcustom'?null:Number(v));return;}
     if(a==='editblock'){editBlock(Number(v));return;}
-    if(a==='editguide'){editGuide();return;}
     if(a==='copycustom'){copyCustom(Number(v));return;}
     if(a==='copyclass'){copyClassDialog();return;}
     if(a==='saveplan'||a==='publishplan'||a==='accessplan'){
