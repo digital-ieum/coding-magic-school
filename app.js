@@ -225,6 +225,12 @@ function renderSession(n) {
     s.blocks.map(bid).filter(Boolean).forEach((id) => ((S.notes[id] && S.notes[id].qa) || []).forEach((q) => qa.push(q)));
     teach = '<div class="note sec"><h3>선생님 · 퀴즈앤 문항 ' + qa.length + "개</h3>" + (qa.length ? '<ol>' + qa.map((q) => "<li>" + esc(q.q) + " <span class=\"small\">(" + esc(q.o.join(" / ")) + " → " + esc(q.o[q.a]) + ")</span></li>").join("") + '</ol><button class="btn sm" data-copyqa="' + s.n + '">문항 복사</button>' : "<p>이 차시 블록에는 아직 퀴즈앤 문항이 없어요.</p>") + "</div>";
   }
+  if (v.id === 'mokpo-public-12' && s.n === 1 && s.open === true && list.length) {
+    const room = 'https://script.google.com/macros/s/AKfycbx8nRxMJAqEqhG3G-vNKgYcZ5So8SkZXDPgrx2XnM9XZJ_0g-o2Wetasor3nlSEzp-Y/exec';
+    const studentLink = '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + room + '" style="background:#125baf;color:#fff;font-size:19px;padding:12px 22px;text-decoration:none">오늘의 자료 받기 ↗</a>';
+    const adminLink = S.owner && !S.preview ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + room + '?view=teacher">온라인 자료 공개 관리 ↗</a>' : '';
+    body = '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:18px">' + studentLink + (adminLink || '<span class="small">새 창에서 선생님이 열어 둔 파일을 받아요.</span>') + '</div>' + body;
+  }
   return '<main class="wrap">' + head + body + teach + "</main>";
 }
 function tags(b) {
