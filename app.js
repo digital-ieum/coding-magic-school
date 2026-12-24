@@ -167,7 +167,7 @@ function renderHome() {
   S.introDone = true;
   const N = ss.length, seen = {};
   const floors = ss.map((s, i) => {
-    const open = isOpen(s), ready = shown(s).length > 0;
+    const open = isOpen(s), ready = !open || shown(s).length > 0;
     const cls = !ready ? "prep" : (open ? "open" : "seal");
     const st = !ready ? "공사 중" : (open ? "공개됨" : "수업 전 · 닫힘");
     const first = !seen[s.project]; seen[s.project] = 1;
@@ -205,13 +205,14 @@ function lockBox(s) {
 function renderSession(n) {
   const v = venueObj(S.venue), s = sessionsOf(v).find((x) => x.n === n);
   if (!s) return notFound();
+  if(location.hostname==='digital-ieum.github.io'&&!new URLSearchParams(location.search).has('student')&&v.kind!=='template'){location.replace('?student=1&class='+encodeURIComponent(v.id)+'#s-'+n);return '';}
   const course = DMClassModel.courseId(v);
   const visualHead = course === 'escape-studio-12' || course === 'integrated-12';
   const head = '<div class="crumb"><a href="#home">스테이지</a><span>›</span><span>' + esc(PROJ[s.project] || "") + " · " + s.n + "차시</span></div>" +
     (visualHead ? '<div class="lesson-hero"><div><span>' + esc(DMClassModel.courseTitle(v)) + ' · ' + s.n + '차시</span><h1>' + esc(s.title) + '</h1></div></div>' : '<h1>' + esc(s.title) + '</h1>');
   let body;
   const list = shown(s);
-  if (!list.length) body = '<div class="locked-box sec">' + LOCK + "<h2>준비 중이에요</h2><p>선생님이 만들고 있어요. 조금만 기다려 주세요!</p></div>";
+  if (!list.length && isOpen(s)) body = '<div class="locked-box sec">' + LOCK + "<h2>준비 중이에요</h2><p>선생님이 만들고 있어요. 조금만 기다려 주세요!</p></div>";
   else if (!isOpen(s)) body = '<div class="sec">' + lockBox(s) + "</div>";
   else body = '<div class="list sec">' + list.map((e, i) => {
     const nt = noteOf(e);
@@ -225,10 +226,10 @@ function renderSession(n) {
     s.blocks.map(bid).filter(Boolean).forEach((id) => ((S.notes[id] && S.notes[id].qa) || []).forEach((q) => qa.push(q)));
     teach = '<div class="note sec"><h3>선생님 · 퀴즈앤 문항 ' + qa.length + "개</h3>" + (qa.length ? '<ol>' + qa.map((q) => "<li>" + esc(q.q) + " <span class=\"small\">(" + esc(q.o.join(" / ")) + " → " + esc(q.o[q.a]) + ")</span></li>").join("") + '</ol><button class="btn sm" data-copyqa="' + s.n + '">문항 복사</button>' : "<p>이 차시 블록에는 아직 퀴즈앤 문항이 없어요.</p>") + "</div>";
   }
-  if (v.id === 'mokpo-public-12' && s.n === 1 && s.open === true && list.length) {
-    const room = 'https://script.google.com/macros/s/AKfycbx8nRxMJAqEqhG3G-vNKgYcZ5So8SkZXDPgrx2XnM9XZJ_0g-o2Wetasor3nlSEzp-Y/exec';
+  if (v.kind !== 'template' && !v.libraryOnly && s.open === true) {
+    const room = ONLINE + '?class='+encodeURIComponent(v.id)+'&amp;n='+s.n;
     const studentLink = '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + room + '" style="background:#125baf;color:#fff;font-size:19px;padding:12px 22px;text-decoration:none">오늘의 자료 받기 ↗</a>';
-    const adminLink = S.owner && !S.preview ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + room + '?view=teacher">온라인 자료 공개 관리 ↗</a>' : '';
+    const adminLink = S.owner && !S.preview ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + ONLINE + '?view=teacher">온라인 자료 공개 관리 ↗</a>' : '';
     body = '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:18px">' + studentLink + (adminLink || '<span class="small">새 창에서 선생님이 열어 둔 파일을 받아요.</span>') + '</div>' + body;
   }
   return '<main class="wrap">' + head + body + teach + "</main>";
@@ -895,6 +896,7 @@ document.addEventListener("submit", async (e) => {
 });
 document.addEventListener("change", (e) => {
   const t = e.target;
+  if(t.id==='venue'&&!t.disabled&&location.hostname==='digital-ieum.github.io'){location.href='?student=1&class='+encodeURIComponent(t.value)+'#home';return;}
   if (t.id === "venue" && !t.disabled) { S.venue = t.value; LS.set("dm1:venue", S.venue); const u=new URL(location.href);u.searchParams.set('class',S.venue);u.hash='home';history.replaceState(null,'',u);route(); }
   else if (t.id === "pv") { S.preview = t.checked; }
   else if (t.dataset.chk) { const a = $$('[data-chk="' + t.dataset.chk + '"]').filter((x) => x.checked).map((x) => +x.value); LS.set("dm1:chk:" + t.dataset.chk, a); }
@@ -926,10 +928,24 @@ window.addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault()
 window.addEventListener("hashchange", () => { bigClose(); route(); window.scrollTo(0, 0); });
 
 /* ---------- 시작 ---------- */
+const ONLINE='https://script.google.com/macros/s/AKfycbx8nRxMJAqEqhG3G-vNKgYcZ5So8SkZXDPgrx2XnM9XZJ_0g-o2Wetasor3nlSEzp-Y/exec';
 async function start() {
+    const query=new URLSearchParams(location.search),id=query.get('class');
+    const remote=location.hostname==='digital-ieum.github.io' && query.has('student') && id;
+    if(location.hostname==='digital-ieum.github.io'&&!query.has('student')&&location.hash.startsWith('#teacher')){
+      location.replace(ONLINE+'?view=teacher');return
+    }
+    if(remote)$("#app").textContent='오늘 열린 수업을 확인하고 있어요…';
+    if(!query.has('student') && location.hostname==='digital-ieum.github.io'){
+      const link=document.createElement('a');link.className='pill';link.href=ONLINE+'?view=teacher';link.textContent='강사 로그인';link.target='_blank';link.rel='noopener';document.querySelector('.topnav').append(link);
+    }
   try {
-    const get = (u) => fetch(u, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
+    const get = (u) => fetch(remote && u==='data/curriculum.json' ? ONLINE+'?feed=1&class='+encodeURIComponent(id) : u, { cache: "no-store",credentials:'omit',signal:AbortSignal.timeout(25000) }).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
     const [cards, blocks, cur, help] = await Promise.all([get("data/cards.json"), get("data/blocks.json"), get("data/curriculum.json"), get("data/help.json")]);
+    if(!remote && location.hostname==='digital-ieum.github.io'){
+      for(const v of cur.venues)for(const s of v.sessions)s.open=false;
+    }
+    if(remote&&!cur.venues.some(v=>v.id===id)){S.invalidClass=true;$('#app').textContent='이 반은 아직 게시되지 않았어요. 선생님께 반 주소를 확인해 주세요.';return;}
     S.cards = cards; cards.forEach((c) => (S.cardMap[c.id] = c));
     blocks.forEach((b) => { S.blocks[b.id] = b; S.order.push(b.id); });
     blocks.forEach((b) => (b.codes || []).forEach((c, i) => { const sc = { kind: "script", id: "s-" + b.id + "-" + i, block: b.id, title: b.title, name: c.name, where: c.where, code: c.code }; S.scripts.push(sc); S.scriptMap[sc.id] = sc; }));
